@@ -761,7 +761,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+        'test_blob': ('100644', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
 
 
 
@@ -1003,9 +1003,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
-        'after': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+        'after': ('100644', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+        'test_blob': ('100644', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
 
 
 
@@ -2972,7 +2972,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+        'test_blob': ('100644', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
 
 
 
@@ -3590,7 +3590,7 @@ PINNED_FILES = (
     ('tests/104-engine-catalog-parity.cjs', '0b4aecbe33f987356fbcfd983156a4a146165618'),
     ('tests/yandex-kz-visual-entry.cjs', '824bd4466776f6e4f1e929c53ce4e1bd36b208c9'),
     ('tests/main-v4-visual-entry-completeness.cjs', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f'),
-    ('tests/engine-registry.cjs', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
+    ('tests/engine-registry.cjs', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
     ('tests/main-v4-reverse-engine-order-sync.cjs', '76628f7ba18f1ddab28d0f2d7a1daf212937b46d'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
