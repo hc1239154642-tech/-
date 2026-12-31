@@ -7,6 +7,7 @@ async function exercise(G,B,A){
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+ const flushUntil=async predicate=>{for(let i=0;i<40&&!predicate();i++)await Promise.resolve();A.ok(predicate(),'async fixture did not reach its expected message boundary');};
  const retryHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','async function retryGalleryEngineOnce(')+'\n'+cut(B,'const galleryRetryKey=','function markGalleryRetryCancelled(')+'\nreturn {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches,galleryRetryKey,galleryRetryGroupKey};')();
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
@@ -23,7 +24,9 @@ async function exercise(G,B,A){
   if(variant==='source')state.sourceImage='different';
   if(variant==='query')state.searchValue='different';
   if(variant==='override')state.engineSourceOverrides[E.id]={dataUrl:'different'};
-  gate.resolve('image');await Promise.resolve();await Promise.resolve();
+  gate.resolve('image');
+  if(['unchanged','late-response','late-error'].includes(variant))await flushUntil(()=>messages.some(m=>m.type==='retryLiveEngine'));
+  else {await Promise.resolve();await Promise.resolve();}
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
   await run;await galleryRetryQueue.waitForIdle('task-001',1);
@@ -48,12 +51,17 @@ async function exercise(G,B,A){
   const state=base(),summary={textContent:'initial'},first=deferred(),second=deferred(),messages=[],set=new Set();
   const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
   const run=fn(E,false);
-  if(variant==='generation'){state.taskCreatedAt=2;summary.textContent='new';}
-  if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.reject(Error('old error'));}
-  else first.resolve({needsSelection:true,candidates:[{tabId:7,title:'one',label:'one'}]});
-  await Promise.resolve();await Promise.resolve();
-  if(variant.startsWith('second-response-')){if(variant.endsWith('task'))state.taskId='new-task';else state.taskCreatedAt=2;summary.textContent='new';}
-  second.resolve({ok:true,count:3,added:1});const result=await run;
+  if(variant==='late-error'){
+   await flushUntil(()=>messages.length===1);state.taskCreatedAt=2;summary.textContent='new';first.reject(Error('old error'));
+  }else{
+   if(variant==='generation'){state.taskCreatedAt=2;summary.textContent='new';}
+   first.resolve({needsSelection:true,candidates:[{tabId:7,title:'one',label:'one'}]});
+   if(variant.startsWith('second-response-')||variant==='unchanged')await flushUntil(()=>messages.length===2);
+   else {await Promise.resolve();await Promise.resolve();}
+   if(variant.startsWith('second-response-')){if(variant.endsWith('task'))state.taskId='new-task';else state.taskCreatedAt=2;summary.textContent='new';}
+   second.resolve({ok:true,count:3,added:1});
+  }
+  const result=await run;
   const expected=['unchanged','second-response-generation','second-response-task'].includes(variant)?2:1;
   A.equal(messages.length,expected);A.equal(set.size,0);
   if(variant==='unchanged')A.equal(result,true);
