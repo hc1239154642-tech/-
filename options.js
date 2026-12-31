@@ -1431,7 +1431,7 @@ async async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null
    const confirmed=JingSouReverseOrder.normalize(readback.reverseEngineOrder,live);
    const confirmedBrands=JingSouReverseBrand.normalize(readback.reverseBrandOrder);
    const confirmedPreferred=preferredReverseEnginesFor(confirmed,confirmedBrands,live);
-   if(!JingSouReverseOrder.same(normalized,confirmed)||!JingSouReverseBrand.same(confirmedBrands,brands)||!samePreferredReverseEngines(readback.preferredReverseEngines,confirmedPreferred))
+   if(!JingSouReverseOrder.same(normalized,confirmed)||JSON.stringify(confirmedBrands)!==JSON.stringify(brands)||!samePreferredReverseEngines(readback.preferredReverseEngines,confirmedPreferred))
     throw Error("品牌顺序/首选引擎保存回读不一致，未应用新顺序");
   });
  }catch(error){$("#reverseBrandStatus").textContent="保存失败："+String(error.message||error);return;}
@@ -1526,7 +1526,7 @@ async function saveReverseOrder(next,message){
    const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
    const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
    const brands=JingSouReverseBrand.normalize(saved.reverseBrandOrder);
-   if(!JingSouReverseBrand.same?JSON.stringify(brands)!==JSON.stringify(reverseBrandOrder):!JingSouReverseBrand.same(brands,reverseBrandOrder))
+   if(JSON.stringify(brands)!==JSON.stringify(reverseBrandOrder))
     throw Error("品牌顺序已变化，请重新操作");
    if(!JingSouReverseOrder.same(expected,actual))throw Error("排序或网站列表已变化，请重新操作");
    normalized=JingSouReverseOrder.normalize(next,live);
