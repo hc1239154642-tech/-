@@ -127,7 +127,11 @@ async function exercise(s,html,css,A){
  A.match(unifiedSource,/makeTile\(engine\)/);
  A.match(unifiedSource,/tile\.classList\.add\("engine-unified-tile"\)/);
  A.ok(!/\.sort\(/.test(unifiedSource),"renderer must not override configured order");
- A.ok(s.includes("if(mode==='unified')host.replaceChildren(unifiedBrands(rows.filter(e=>matches(e))))"));
+ A.ok(s.includes("if(mode==='unified'){"));
+ A.ok(s.includes('const grouped=mode==="all"||mode==="task"||mode==="unified"'));
+ A.ok(s.includes('groupPanel.className="engine-unified-groups"'));
+ A.ok(s.includes("folder(name,'group:'+name,items,false)"));
+ A.ok(s.includes("host.replaceChildren(unifiedBrands(visibleRows),groupPanel)"));
  class TestNode{
   constructor(tag){this.tagName=tag;this.children=[];this.dataset={};this.attributes={};this.className="";this.textContent="";this.classList={add:name=>{this.className=(this.className+" "+name).trim();}};}
   append(...nodes){this.children.push(...nodes);}
