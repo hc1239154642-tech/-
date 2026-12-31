@@ -46,7 +46,7 @@ jobs:
               blob = subprocess.check_output(['git', 'hash-object', target], text=True).strip()
               pattern = re.compile(
                   r"(" + re.escape("'" + target + "': {") +
-                  r"\\s*'before': None,\\s*'after': \\('100644', ')[0-9a-f]{40}('\\),)"
+                  r"\s*'before': None,\s*'after': \('100644', ')[0-9a-f]{40}('\),)"
               )
               source, count = pattern.subn(lambda m: m.group(1) + blob + m.group(2), source)
               if count != 1:
