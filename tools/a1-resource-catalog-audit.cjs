@@ -76,6 +76,11 @@ const formal = registry.formalCatalog.map(row => ({
   },
   preservedNote: row.note || ''
 }));
+const formalDesignRows = formal.filter(row => row.oldCategory === 'design');
+if (formalDesignRows.length !== 6 || formalDesignRows.some(row =>
+  row.mode !== 'keyword' || !String(row.url || '').includes('{query}'))) {
+  throw new Error('Formal design migration lacks actual keyword-mode/query-template evidence');
+}
 const oldCandidateCategory = row => {
   if (row.kind === 'reverse') return 'reverse';
   if (row.kind === 'product') return 'keyword';
@@ -134,6 +139,9 @@ const regionTrials = formal.filter(row => row.regionTrial).map(row => ({
 const count = (rows, predicate) => rows.filter(predicate).length;
 const counts = {
   formal: formal.length,
+  oldFormalReverse: count(formal, row => row.oldCategory === 'reverse'),
+  oldFormalKeyword: count(formal, row => row.oldCategory === 'keyword'),
+  oldFormalDesign: count(formal, row => row.oldCategory === 'design'),
   formalReverse: count(formal, row => row.newCategory === 'reverse'),
   formalKeyword: count(formal, row => row.newCategory === 'keyword'),
   formalDesignAfter: count(formal, row => row.newCategory === 'design'),
@@ -149,7 +157,8 @@ const counts = {
   oldCandidateDesign: count(pending, row => row.oldCategory === 'design')
 };
 const expected = {
-  formal: 105, formalReverse: 45, formalKeyword: 60, formalDesignAfter: 0,
+  formal: 105, oldFormalReverse: 45, oldFormalKeyword: 54, oldFormalDesign: 6,
+  formalReverse: 45, formalKeyword: 60, formalDesignAfter: 0,
   pending: 40, pendingReverse: 28, pendingKeyword: 12,
   researchOnly: 10, regionTrials: 26, managedTotal: 145, sourceCandidateTotal: 50,
   oldCandidateReverse: 9, oldCandidateKeyword: 11, oldCandidateDesign: 20
