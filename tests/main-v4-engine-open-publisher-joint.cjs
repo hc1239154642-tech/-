@@ -119,7 +119,7 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const customCall=calls.find(row=>row.type==='openCustomReverseSearches');
  A.deepEqual(customCall.engineIds,['custom-a','custom-b'],'custom reverse engines use their dedicated batch runner');
  A.equal(customCall.taskId,'T');
- A.match(summary.textContent,/5\\/5/,'group summary reports actual accepted engine count');
+ A.match(summary.textContent,/5\/5/,'group summary reports actual accepted engine count');
   calls.length=0;
   const legacyAccepted=await groupFn('Legacy keyword group',[
    {id:'legacy-design-query',category:'design',mode:'keyword'},
@@ -156,15 +156,14 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const source=fs.readFileSync('gallery.js','utf8');
  const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
  A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
- const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
  const normalizerStart=source.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=source.indexOf('\nfunction inferEngineCategory(',normalizerStart);
  const category=new Function(source.slice(normalizerStart,normalizerEnd)+'\n'+source.slice(categoryStart,categoryEnd)+'\nreturn {category:textTaskCategory,normalize:normalizeGalleryTaskCategory};')();
  A.equal(category.category('task','keyword'),'keyword','keyword tasks remain in the keyword domain');
  A.equal(category.category('task','design'),'keyword','historical design tasks project into the keyword domain');
  A.equal(category.category('task','text'),'keyword','historical text-mode tasks project into the keyword domain');
  A.equal(category.normalize('design'),'keyword');A.equal(category.normalize('reverse'),'reverse');A.equal(category.normalize('keyword'),'keyword');A.equal(category.normalize('unknown'),null);
- A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
- A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ A.equal(category.category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category.category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
  const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
  A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
  A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
@@ -191,15 +190,14 @@ exercise(fs.readFileSync('gallery.js','utf8'),fs.readFileSync('background.js','u
  const source=fs.readFileSync('gallery.js','utf8');
  const categoryStart=source.indexOf('function textTaskCategory('),categoryEnd=source.indexOf('\nasync function renderSourceConsole()',categoryStart);
  A.ok(categoryStart>=0&&categoryEnd>categoryStart,'gallery task category projection exists');
- const category=new Function(source.slice(categoryStart,categoryEnd)+'\nreturn textTaskCategory;')();
  const normalizerStart=source.indexOf('function normalizeGalleryTaskCategory('),normalizerEnd=source.indexOf('\nfunction inferEngineCategory(',normalizerStart);
  const category=new Function(source.slice(normalizerStart,normalizerEnd)+'\n'+source.slice(categoryStart,categoryEnd)+'\nreturn {category:textTaskCategory,normalize:normalizeGalleryTaskCategory};')();
  A.equal(category.category('task','keyword'),'keyword','keyword tasks remain in the keyword domain');
  A.equal(category.category('task','design'),'keyword','historical design tasks project into the keyword domain');
  A.equal(category.category('task','text'),'keyword','historical text-mode tasks project into the keyword domain');
  A.equal(category.normalize('design'),'keyword');A.equal(category.normalize('reverse'),'reverse');A.equal(category.normalize('keyword'),'keyword');A.equal(category.normalize('unknown'),null);
- A.equal(category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
- A.equal(category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
+ A.equal(category.category('task','reverse'),'reverse','reverse tasks remain reverse-only by default');
+ A.equal(category.category('reverse','keyword'),'reverse','explicit reverse selector works from a keyword task');
  const retryStart=source.indexOf('async function retryEngine(engine,options={})'),retryEnd=source.indexOf('\n\nfunction refreshGalleryTextFilterState()',retryStart);
  A.ok(retryStart>=0&&retryEnd>retryStart,'gallery retry path remains testable');
  A.match(source.slice(retryStart,retryEnd),/selectedSnapshot===JSON\.stringify\(\[\.\.\.state\.selected\]\)/,'cross-category selected image is fenced against selection changes');
