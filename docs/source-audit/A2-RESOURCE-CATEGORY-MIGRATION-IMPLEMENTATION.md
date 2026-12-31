@@ -56,7 +56,7 @@
 | 正式/候选均无 design 业务分类 | PASS |
 | 40 个候选 ID 与 A1 矩阵完全匹配 | PASS |
 | 40 个候选 mode/home/source/note 与 A1 记录一致 | PASS |
-| 候选均 disabled=false、executable=false、pending-review | PASS |
+| 候选均 enabled=false、executable=false、pending-review | PASS |
 | Dreamstime 为 keyword 且仍为 research | PASS |
 | 六个正式设计资源 ID 与查询模板保留 | PASS |
 | enabled.keyword + enabled.design 合并去重 | PASS |
