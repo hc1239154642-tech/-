@@ -677,7 +677,7 @@ function clearEngineGroupSelection(context){
 function updateEngineGroupBatchControls(){
  const toolbar=$("#engineGroupBatchControls");if(!toolbar)return;
  const mode=$("#engineStripMode")?.value||"";
- const grouped=mode==="all"||mode==="task";
+ const grouped=mode==="all"||mode==="task"||mode==="unified";
  const entries=[...sourceConsoleGroupRows.entries()];
  const selected=entries.filter(([key])=>sourceConsoleSelectedGroups.has(key));
  const count=selected.reduce((total,[,items])=>total+items.length,0);
@@ -920,7 +920,60 @@ async function renderSourceConsole() {
     box.append(...rowCards,...rowPanels);
     return box;
   }
-  function folder(name,key,items,open){
+  function unifiedBrands(items){
+    const grouped=new Map();
+    // Preserve the already-computed brand order and each brand's configured
+    // regional engine order; do not sort or rebuild the catalog here.
+    for(const engine of items){
+      const name=jingsouEngineBrand(engine);
+      if(!grouped.has(name))grouped.set(name,[]);
+      grouped.get(name).push(engine);
+    }
+    const bar=document.createElement("div");
+    bar.className="engine-unified-bar";
+    bar.setAttribute("role","group");
+    bar.setAttribute("aria-label","按品牌排列的地区搜索引擎");
+    for(const [name,engines] of grouped){
+      const section=document.createElement("section");
+      section.className="engine-unified-brand";
+      section.dataset.brandName=name;
+      const heading=document.createElement("div");
+      heading.className="engine-unified-brand-heading";
+      const icon=jingsouEngineIcon(engines[0]);
+      if(icon){
+        const image=document.createElement("img");
+        image.className="engine-unified-brand-icon";
+        image.src=icon;image.alt="";
+        heading.append(image);
+      }else{
+        const fallback=document.createElement("span");
+        fallback.className="engine-unified-brand-fallback";
+        fallback.textContent=name.slice(0,1);
+        heading.append(fallback);
+      }
+      const label=document.createElement("span");
+      label.className="engine-unified-brand-label";
+      label.textContent=name;
+      heading.append(label);
+      const list=document.createElement("div");
+      list.className="engine-unified-engine-list";
+      for(const engine of engines){
+        const tile=makeTile(engine);
+        tile.classList.add("engine-unified-tile");
+        const identity=galleryRegionIdentity(engine);
+        const region=document.createElement("span");
+        region.className="engine-unified-region";
+        region.textContent=identity.region||"默认";
+        tile.append(region);
+        list.append(tile);
+      }
+      section.append(heading,list);
+      bar.append(section);
+    }
+    return bar;
+  }
+
+  function folder(name,key,items,open,showEngines=true){
     const row=document.createElement("div");row.className="engine-folder-row";
     const el=document.createElement('details');el.dataset.folder=key;el.className='engine-folder';el.open=isOpen(key,open);
     const title=document.createElement('summary');const label=document.createElement('span');label.className='engine-group-name';label.textContent=name;const count=document.createElement('span');count.className='engine-group-count';count.textContent=items.length+' 项';title.append(label,count);
@@ -928,11 +981,32 @@ async function renderSourceConsole() {
     const actions=document.createElement('div');actions.className='engine-folder-actions';
     const openButton=document.createElement('button');openButton.type='button';openButton.className='engine-folder-open';openButton.textContent='打开本组搜索页（'+items.length+'）';
     openButton.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();if(!sourceConsoleGroupsReady||engineGroupSelectionContext($("#engineStripCategory")?.value||"task")!==selectionContext){void renderSourceConsole();return;}void openEngineGroup(name,items);});
-    actions.append(openButton);el.append(title,actions,brands(items,key));row.append(select,el);
+    actions.append(openButton);
+    const content=showEngines?brands(items,key):document.createElement('p');
+    if(!showEngines){content.className='engine-folder-note';content.textContent='本组地区入口已集中显示在上方品牌栏';}
+    el.append(title,actions,content);row.append(select,el);
     title.addEventListener('click',()=>remember(key,!el.open));return row;
   }
 
-  if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
+  if(mode==='unified'){
+    const visibleRows=rows.filter(e=>matches(e));
+    // Keep existing site-group selection and batch dispatch visible below the
+    // brand rail. Group contents stay collapsed to avoid duplicate visible tiles.
+    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));
+    for(const engine of visibleRows){
+      const name=jingsouManagedSiteGroup(engine,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';
+      if(!groups.has(name))groups.set(name,[]);
+      groups.get(name).push(engine);
+    }
+    const groupPanel=document.createElement("section");
+    groupPanel.className="engine-unified-groups";
+    const groupHeading=document.createElement("p");
+    groupHeading.className="engine-unified-groups-heading";
+    groupHeading.textContent="网站分组 · 可勾选批量搜索";
+    groupPanel.append(groupHeading,...[...groups].filter(([,items])=>items.length)
+      .map(([name,items],i)=>folder(name,'group:'+name,items,i===0,false)));
+    host.replaceChildren(unifiedBrands(visibleRows),groupPanel);
+  }else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
     const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
   }

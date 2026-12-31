@@ -277,3 +277,24 @@
 .gallery-retry-queue-controls-inline button{height:34px;min-height:34px;padding:0 9px;text-align:center;white-space:nowrap}
 @media(max-width:1100px){.gallery-retry-queue-controls-inline [role="status"]{display:none}}
 @media(max-width:900px){.header-actions{flex-wrap:wrap}.gallery-retry-queue-controls-inline{order:3;flex-basis:100%;flex-wrap:wrap}.gallery-retry-queue-controls-inline button{flex:1 1 auto}}
+
+
+/* One horizontal brand rail: brand order and regional engine order come from
+   the existing registry/order pipeline; engine tiles keep their original
+   gestures, enabled state and runtime status markers. */
+#engineStrip .engine-unified-bar{display:flex;align-items:stretch;gap:7px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:4px 1px 8px;scrollbar-width:thin}
+#engineStrip .engine-unified-brand{display:flex;align-items:center;gap:6px;flex:0 0 auto;min-width:0;padding:5px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+#engineStrip .engine-unified-brand-heading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:42px;color:var(--text);font-size:11px;font-weight:650;white-space:nowrap}
+#engineStrip .engine-unified-brand-icon,#engineStrip .engine-unified-brand-fallback{width:24px;height:24px;object-fit:contain}
+#engineStrip .engine-unified-brand-fallback{display:grid;place-items:center;border-radius:50%;background:#667085;color:#fff;font-weight:700}
+#engineStrip .engine-unified-brand-label{max-width:64px;overflow:hidden;text-overflow:ellipsis}
+#engineStrip .engine-unified-engine-list{display:flex;align-items:center;gap:4px}
+#engineStrip .engine-unified-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:48px;min-height:52px;max-height:none;aspect-ratio:auto;padding:4px}
+#engineStrip .engine-unified-tile img{width:24px;height:24px;max-width:24px;max-height:24px;object-fit:contain}
+#engineStrip .engine-unified-tile .engine-unified-region{display:block;width:auto;height:auto;padding:0;border-radius:0;background:transparent;color:var(--muted);font-size:9px;font-weight:500;line-height:1.1;white-space:nowrap}
+#engineStrip .engine-unified-tile:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+#engineStrip .engine-unified-groups{margin-top:7px;padding-top:5px;border-top:1px solid var(--line)}
+#engineStrip .engine-unified-groups-heading{margin:2px 0 5px;color:var(--muted);font-size:11px;font-weight:650}
+
+#engineStrip .engine-folder-note{margin:7px 9px;padding:6px 8px;border-radius:6px;background:var(--surface-soft);color:var(--muted);font-size:11px}

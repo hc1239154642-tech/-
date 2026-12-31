@@ -35,6 +35,10 @@ async function read(engine,url,session){
   maxAttempts:1,budgetMs:5000
  });
 }
+// Google Lens's confirmed upload route uses udm=lens_u plus a unique vsrid.
+const confirmedGoogleLensUrl='https://www.google.com/search?udm=lens_u&vsrid=fixture_vsrid_123';
+A.equal(R.resultRoute('google-lens',confirmedGoogleLensUrl),true,'confirmed Lens result route is recognized after the user confirmation step');
+A.equal(R.resultRoute('bing-visual','https://www.bing.com/search?bcid=fixture_bcid_123&FORM=SBIIRP'),true,'Bing visual search result route remains recognized');
 (async()=>{
  for(const p of providers){
   const identity=R.uploadResumeIdentity(p.id,p.url);
