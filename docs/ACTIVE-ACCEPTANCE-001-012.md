@@ -1,3 +1,10 @@
+## 2026-12-31｜GOOGLE-LENS-UDM26-CONFIRMED-RESULT-ROUTE（用户补充的实际结果 URL）
+- **实际 URL 证据**：用户提供的 Google 结果地址为 `https://www.google.com/search`，同时携带唯一 `vsrid`、`udm=26`、`lns_surface=26`、`lns_mode=un`、`lns_vfs=e`、`vsdim=614,819`、会话参数及 `hl=zh-CN`。这确认用户操作后的真实 Lens 结果路由形态并非只有 `udm=lens_u`。
+- **源码核对**：`search-result-readiness.js` 当前已允许 Google Lens 的 `/search` 页面以唯一 `vsrid` 配合 `udm=26` 或 `lns_surface` 识别；`uploadResumeIdentity` 仍以唯一 `vsrid` 建立恢复身份，不把其他会话/展示参数混入身份键。
+- **新增回归**：扩展 `tests/main-v4-bing-google-context-recovery.cjs`，覆盖用户提供的 `udm=26 + lns_surface=26` 真实参数组合、唯一 vsrid 恢复身份稳定性、vsrid 变化隔离、重复 vsrid 拒绝、错误 udm 拒绝及重复 Lens surface 拒绝；不改生产路由规则。
+- **跨模块边界**：结果页识别、只读恢复身份和结果采集仍由原有 Document/URL/任务身份校验约束；`hl=zh-CN` 只作为语言参数，不据此改变引擎品牌或地区配置。不得把路由确认等同于文件交接、完整结果列表或持久化成功。
+- **验收状态**：源码/测试/Guard 已更新，需当前最新 HEAD 的完整 CI 复跑。Windows Chrome 中用户确认后实际导航、Document 绑定、结果卡片采集和 Storage/任务中心回执仍待实机验收；不标记 HOST_VERIFIED 或 END_TO_END_PASS。
+
 ## 2026-12-31｜GOOGLE-LENS-ENCODED-IMAGE-AND-RESULT-PREVIEW-DOM（用户补充的实际 DOM）
 - **文件输入正向证据**：用户补充的 Lens 页面 DOM 明确包含隐藏节点 `input[type=file][name="encoded_image"]`；其 accept 为 `image/avif,image/bmp,image/heic,image/heif,image/jpeg,image/png,image/tiff,image/webp,.heic,.heif`。这补齐上一条观察中缺少实际文件输入节点的证据缺口；`encoded_image` 是本次观察到的真实控件身份，不能仅依赖通用附件菜单推断。
 - **结果页面证据**：DOM 同时包含 `div[jsname="ZZZihe"]` 图片区域、`img[jsname="bym7Sb"]`，alt 为“通过视觉搜索找到的图片”，图片 URL 位于 `lens.usercontent.google.com/image?vsrid=...`。这证明该 DOM 片段已经包含 Lens 图片预览/结果图资源，并带有本次 `vsrid` 关联参数；不等于已证明结果列表完整、图片采集持久化成功或任务中心回执闭环完成。
