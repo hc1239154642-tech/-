@@ -1,3 +1,12 @@
+## 2026-12-31｜PR117-GALLERY-BRAND-DOM-SHARED-GROUP-ORDER-DEPENDENCY
+
+- **首次失败证据**：Download evidence run 52932904777，job 163880056660，PR HEAD `5dcb8c4e3c0b888a90c088ba7eb11e6d7526a3c8`。Python DOM 与宿主作用域检查、Yandex 精确选择器回归均通过；随后 `tests/host-bug008-brand-dom.py:23` 在调用 `renderSourceConsole()` 时抛出 `ReferenceError: JingSouKeywordGroupOrder is not defined`。
+- **根因**：生产 `gallery.html` 已加载共享 `keyword-group-order.js`，而该离线 Chromium 夹具仅加载 engines/reverse-engine-order/reverse-brand-order/gallery-keyword-engine-selection，漏载真实共享分组排序模块。不是 gallery.js 运行时缺少依赖。
+- **整改**：夹具在 `reverse-brand-order.js` 后、`gallery-keyword-engine-selection.js` 前加载仓库原始 `keyword-group-order.js`；不创建空 stub、不改生产代码。由同一 DOM 场景继续验证统一分组、品牌/地区顺序、分组批量选择、任务切换 stale selection fence。
+- **精确身份**：修订测试 Blob `7d3a8e6cc28803b8e288db6eca810c73c70a2fc2`；同批更新 `tools/main_integration_guard.py` 的 test after/test_blob 和 ACTIVE_LEDGER 精确 Blob pin。
+- **门禁**：ANTI-FAIL-06/13/15/20、ANTI-START-17；Skill V1.13.2 commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`。NEW_ANTI_PATTERN=NONE。
+- **状态**：FIXTURE_DEPENDENCY_RESTORED / GUARD_AND_LEDGER_PINS_UPDATED / EXACT_HEAD_CHROMIUM_RETEST_PENDING。
+
 ## 2026-12-31｜PR117-HISTORICAL-IMPORT-RESTORE-FIXTURE-CLOSURE
 
 - **首次失败证据**：Main V4 run 52932516195，PR HEAD `f5db65b3848590730ff964271fbc384fec166d27`，测试 merge checkout `79b469ca5070041ecde299a3ee1f087e1a8333cd`；full CJS differential 报告 CURRENT 393/395、2 个新失败、0 缺失。其中 `tests/main-v4-historical-group-import-readback.cjs` 在恢复测试中报 `ReferenceError: preferredReverseEnginesFor is not defined`。
