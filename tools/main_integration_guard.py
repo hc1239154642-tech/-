@@ -3654,7 +3654,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-install-safety.ps1', '655f1db0b2759c1080711b915327dcc50e2ef1d4'),
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
-    ('.github/workflows/browser-test-package.yml', 'e65219625e42416607432bbd25e8fae6316b4206'),
+    ('.github/workflows/browser-test-package.yml', '7594fd3b3ee89c0298ed3247a9e387874ae614c0'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
     ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'c11a7a935357c5f04c73a5d437ace0f0081de967'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
@@ -3666,7 +3666,7 @@ PINNED_FILES = (
     ('tests/gallery-patch6-behavior.cjs', '7f07809ecea0a1f2ee98aa976279b338478b6158'),
     ('tests/google-image-source-provenance.cjs', '25c4d226fac8558ba7de682fdf4a873bbeafbe2a'),
     ('.github/workflows/windows-host-validation-candidate.yml', '62f32a9ea1729e5d318d392b545bb0974afd4725'),
-    ('tests/windows-host-validation-candidate-contract.cjs', 'b60f908182579618df6bec75cb5d35adf604452e'),
+    ('tests/windows-host-validation-candidate-contract.cjs', '922898884f637ca81bb99f7bf63d079e1427f210'),
 )
 
 def verify_pinned_files(candidate, pins):
