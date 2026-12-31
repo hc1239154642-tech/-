@@ -133,6 +133,14 @@ const researchOnly = registry.excludedResearch.map(row => ({
   note: row.note || '',
   classification: 'research-only; excluded from 145 management rows'
 }));
+const dreamstime = pending.find(row => row.id === 'v4-dreamstime');
+if (!dreamstime || !String(dreamstime.note || '').includes('不是反向图片搜索')) {
+  throw new Error('Dreamstime non-reverse-image-search evidence changed; review classification manually');
+}
+const actualResearchIds = researchOnly.map(row => row.id).sort();
+if (JSON.stringify(actualResearchIds) !== JSON.stringify([...excludedIds].sort())) {
+  throw new Error('Research-only exclusion IDs differ from the explicit A1 boundary');
+}
 const regionTrials = formal.filter(row => row.regionTrial).map(row => ({
   id: row.id, name: row.name, region: row.region, category: row.newCategory, market: row.market
 }));
