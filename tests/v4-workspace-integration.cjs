@@ -39,7 +39,7 @@ t('workspace registry manager button uses the live total and retains the valid o
 t('direct manager link opens and scrolls to its section',()=>A.ok(read('options.js').includes('location.hash==="#builtinEngineManager"&&managerAnchor&&!managerAnchor.open')));
 t('manager has responsive rows and candidate evidence styling',()=>{const css=read('options.css');A.ok(css.includes('#builtinManageList .reverse-order-item'));A.ok(css.includes('.builtin-manage-info small'));A.ok(css.includes('@media(max-width:760px)'));});
 t('unified manager exposes category, region and lifecycle metadata per row',()=>{const p=read('options.js');A.ok(p.includes('row.dataset.category=e.category||"unknown"'));A.ok(p.includes('row.dataset.registryStatus=e.registryStatus||"formal"'));A.ok(p.includes('categoryLabels[category]||"未分类"'));A.ok(p.includes('keywordBuiltinGroups[e.id]||"未分组"'));A.ok(p.includes('e.region||""'));});
-A.ok(read('popup.js').includes('打开官网核验'));
+A.ok(fs.readFileSync('popup.js','utf8').includes('打开官网核验'));
 t('resource workspace browser title and refreshed product heading identify the same workspace',()=>{const heading=hub.match(/<h1>([^<]+)<\/h1>/)?.[1];A.match(heading??'',/资源工作台/);A.equal(hub.match(/<title>([^<]+)<\/title>/)?.[1],`镜搜 · ${heading}`);});
 
 const popupJs=read('popup.js');
