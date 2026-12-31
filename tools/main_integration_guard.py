@@ -161,9 +161,9 @@ AUTHORIZED = {
     },
     'tests/host-bug008-brand-dom.py': {
         'before': ('100644', '4b795fee0eca08272e9ac4df3d2929261aa3e87c'),
-        'after': ('100644', '1274de509246c05872ba8cc82ee609877c263a13'),
+        'after': ('100644', '44f441837054f738a9f8d5961ae3f000dade149d'),
         'test': 'tests/host-bug008-brand-dom.py',
-        'test_blob': ('100644', '1274de509246c05872ba8cc82ee609877c263a13'),
+        'test_blob': ('100644', '44f441837054f738a9f8d5961ae3f000dade149d'),
 
 
 
@@ -2571,7 +2571,7 @@ AUTHORIZED = {
     },
     'gallery.js': {
         'before': ('100644', 'cb7ac386f06c784f64c24c606bf5c7eeb70e4a21'),
-        'after': ('100644', '22c734c107533cd88f2179450b27ae85af04647b'),
+        'after': ('100644', 'beef6c2a6c20d9150813c33053a84f6595fc3158'),
         'tests': [
             {'path': 'tests/main-v4-task-download-chain.cjs', 'blob': ('100644', 'acc09cf0e390fce18a26ee39c7311014b6ec5911')},
             {'path': 'tests/gallery-patch6-behavior.cjs', 'blob': ('100644', '7f07809ecea0a1f2ee98aa976279b338478b6158')},
@@ -3656,7 +3656,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', 'a167b0bbc78b8f788360e7053cb2f7459dd59b29'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '01f9753697a07a556190d2ac4d6bee3215a3e487'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '49d00ba1ddf572fbbfa6ceca128d869eb85e408a'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
