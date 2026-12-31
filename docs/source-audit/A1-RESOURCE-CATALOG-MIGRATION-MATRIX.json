@@ -34,7 +34,10 @@
     "sourceCandidateTotal": 50,
     "oldCandidateReverse": 9,
     "oldCandidateKeyword": 11,
-    "oldCandidateDesign": 20
+    "oldCandidateDesign": 20,
+    "oldFormalReverse": 45,
+    "oldFormalKeyword": 54,
+    "oldFormalDesign": 6
   },
   "categoryRules": {
     "formalDesign": "keyword",
