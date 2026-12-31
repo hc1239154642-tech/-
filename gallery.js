@@ -1312,7 +1312,7 @@ async function calculateVisualSimilarity(scopeImages=null){
  }
 }
 
-function normalizeGalleryTaskCategory(value){return value==="design"?"keyword":value==="reverse"||value==="keyword"?value:null;}
+function normalizeGalleryTaskCategory(value){return value==="design"||value==="text"?"keyword":value==="reverse"||value==="keyword"?value:null;}
 function inferEngineCategory(statuses) { const id = Object.keys(statuses || {}).find((value) => ENGINE_CATALOG.some((engine) => engine.id === value)); return normalizeGalleryTaskCategory(ENGINE_CATALOG.find((engine) => engine.id === id)?.category) || "reverse"; }
 
 function reconcileEngineStatuses(images,statuses){
