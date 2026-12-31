@@ -731,7 +731,7 @@ function gallerySourceMatches(image,s){
  return !!active&&((image.sourceEngines||[]).includes(active.name)||image.sourceEngine===active.name);
 }
 function bindEngineTileGestures(button,engine){
- const canCollect=()=>engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review"&&engine.category!=="design"&&!isCustomReverseEngine(engine);
+ const canCollect=()=>engine.registryClass!=="candidate"&&engine.registryStatus!=="pending-review"&&!isCustomReverseEngine(engine);
  const schedule=action=>{
    const taskId=state.taskId,createdAt=state.taskCreatedAt;
    engineClickTimer=setTimeout(()=>{engineClickTimer=null;if(button.isConnected&&state.taskId===taskId&&state.taskCreatedAt===createdAt)void action(engine);},240);
@@ -1602,7 +1602,7 @@ async function continueSelectedEngine(){
   const button = $("#continueEngineResults");
   if(stopGalleryContinuation())return;
   const engine = (state.engineCatalog || ENGINE_CATALOG).find(item => item.id === state.activeEngineId);
-  if (!engine || engine.category === "design" || isCustomReverseEngine(engine)) {
+  if (!engine || engine.registryClass==="candidate" || engine.registryStatus==="pending-review" || isCustomReverseEngine(engine)) {
     $("#summary").textContent = "请先单击选择一个支持续采的搜索引擎";
     return;
   }
@@ -1619,7 +1619,8 @@ function stopGalleryContinuation(){
 function taskContinuationEngines(){
  const ids=new Set([...Object.entries(state.engineStatuses||{}).filter(([id,value])=>value&&!['idle','pending'].includes(value.status)).map(([id])=>id),...state.images.map(x=>x.engineId).filter(Boolean)]);
  const catalog=state.engineCatalog||ENGINE_CATALOG;
- return {engines:catalog.filter(e=>ids.has(e.id)&&e.category!=="design"&&!isCustomReverseEngine(e)),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&e.category!=="design"&&!isCustomReverseEngine(e)))};
+ const supported=e=>Boolean(e)&&e.registryClass!=="candidate"&&e.registryStatus!=="pending-review"&&Boolean(normalizeGalleryTaskCategory(e.category))&&!isCustomReverseEngine(e);
+ return {engines:catalog.filter(e=>ids.has(e.id)&&supported(e)),skipped:[...ids].filter(id=>!catalog.some(e=>e.id===id&&supported(e)))};
 }
 async function continueTaskEngines(){
  if(stopGalleryContinuation())return;
@@ -1634,6 +1635,9 @@ async function continueTaskEngines(){
 }
 const engineResultCollecting=new Set();
 async function collectExistingEngineFromGallery(engine, continuePages = false,batchToken=null){
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"||isCustomReverseEngine(engine)){
+    $("#summary").textContent="待审核候选或自定义识图不能进入正式结果续采。";return false;
+  }
   if(engineResultCollecting.has(engine.id) || (continuePages && (continuationPort||(continuationBatch&&continuationBatch!==batchToken))))return false;
   if(!state.taskId){
     $("#summary").textContent="当前图库没有有效任务，不能导入其它结果页";
@@ -1697,6 +1701,9 @@ async function galleryRetryValue(engine,taskId){
   return await readGalleryImage(value,engine.name);
 }
 async function retryEngine(engine,options={}) {
+  if(!engine||engine.registryClass==="candidate"||engine.registryStatus==="pending-review"){
+    $("#summary").textContent="待审核候选不能进入正式重搜任务。";return false;
+  }
   if (isCustomReverseEngine(engine)) return openEnginePage(engine);
   const taskId=state.taskId,createdAt=Number(state.taskCreatedAt)||0;
   const draft=state.rotationDraft,source=state.sourceImage,searchValue=state.searchValue,override=state.engineSourceOverrides?.[engine.id];
@@ -3503,8 +3510,8 @@ function applySearchFeedback(){
  input.value=chosen.query;clearSearchFeedback();$("#galleryLiveKeywordStatus").textContent="已采用建议，仅修改草稿；请确认后点击按新关键词搜索。";
 }
 function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreatedAt){
-  const current=String(category||"");
-  const applicable=current==="keyword"||current==="design";
+  const current=normalizeGalleryTaskCategory(category);
+  const applicable=current==="keyword";
   $("#galleryLiveKeywordBar").hidden=!applicable;
   if(!applicable){galleryKeywordCurrentTask="";return;}
   const scope=JSON.stringify([taskId,galleryGenerationValue(createdAt)]);
@@ -3519,7 +3526,7 @@ function setupGalleryKeywordBar(taskId,query,category,createdAt=state.taskCreate
   refreshSearchFeedback();
 }
 async function submitGalleryLiveKeyword(){
-  if(!["keyword","design"].includes(state.engineCategory))return;
+  if(normalizeGalleryTaskCategory(state.engineCategory)!=="keyword")return;
   const input=$("#galleryLiveKeyword");
   const query=input.value.trim();
   const status=$("#galleryLiveKeywordStatus"),button=$("#galleryLiveSubmit");
