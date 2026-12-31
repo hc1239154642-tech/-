@@ -181,6 +181,65 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   A.deepEqual(Array.from(continuation.skipped).sort(),['pending-candidate','unknown-id']);
   A.match(gallery,/if\(!engine\|\|engine\.registryClass==="candidate"\|\|engine\.registryStatus==="pending-review"\)\s*\{/,'direct retry entry rejects pending candidates');
   A.match(gallery,/if\(!engine\|\|engine\.registryClass==="candidate"\|\|engine\.registryStatus==="pending-review"\|\|isCustomReverseEngine\(engine\)\)/,'existing-result collection rejects candidates and custom reverse handoffs');
+  const reviewStart=gallery.indexOf('function renderPendingGalleryCandidateReview(');
+  const reviewEnd=gallery.indexOf('\\nasync function renderSourceConsole()',reviewStart);
+  A.ok(reviewStart>=0&&reviewEnd>reviewStart,'gallery has a separate candidate review renderer');
+  class ReviewNode{
+    constructor(tag){this.tag=tag;this.children=[];this.listeners={};this.attributes={};this.hidden=false;this.disabled=false;this.textContent='';this.dataset={};}
+    append(...items){this.children.push(...items);}
+    replaceChildren(...items){this.children=[...items];}
+    setAttribute(name,value){this.attributes[name]=value;}
+    addEventListener(name,callback){this.listeners[name]=callback;}
+  }
+  const reviewNodes={
+    '#galleryPendingCandidateReview':new ReviewNode('details'),
+    '#galleryPendingCandidateSummary':new ReviewNode('summary'),
+    '#galleryPendingCandidateGroups':new ReviewNode('div'),
+    '#galleryPendingCandidateStatus':new ReviewNode('p')
+  };
+  const openedCandidateTabs=[];
+  const reviewState={
+    hiddenEngineKeys:[],
+    engineCatalog:[{id:'formal-reverse',category:'reverse',registryClass:'formal'}],
+    enabled:{reverse:['formal-reverse']}
+  };
+  const reviewContext=vm.createContext({
+    URL,
+    state:reviewState,
+    document:{createElement:tag=>new ReviewNode(tag)},
+    $:selector=>reviewNodes[selector]||null,
+    JingSouKeywordGroupOrder:{normalize:()=>['Assets']},
+    JingSouEngineRegistry:{
+      pendingCandidates:[
+        {id:'candidate-manual',name:'Manual candidate',category:'reverse',region:'国际',mode:'manual',home:'https://manual.example.test/',registryStatus:'pending-review',enabled:false,executable:false},
+        {id:'candidate-no-home',name:'No homepage candidate',category:'reverse',region:'国际',mode:'research',home:'',registryStatus:'pending-review',enabled:false,executable:false},
+        {id:'candidate-deleted',name:'Deleted candidate',category:'reverse',mode:'manual',home:'https://deleted.example.test/',registryStatus:'pending-review',enabled:false,executable:false},
+        {id:'candidate-keyword',name:'Keyword candidate',category:'keyword',mode:'research',home:'https://keyword.example.test/',registryStatus:'pending-review',enabled:false,executable:false}
+      ],
+      isDeleted:id=>id==='candidate-deleted'
+    },
+    chrome:{tabs:{create:async options=>{openedCandidateTabs.push(options);return {id:7};}}}
+  });
+  vm.runInContext(gallery.slice(reviewStart,reviewEnd)+'\\nglobalThis.renderPendingGalleryCandidateReview=renderPendingGalleryCandidateReview;',reviewContext,{filename:'gallery-pending-candidate-review.js'});
+  const reviewSettings={keywordGroups:['Assets'],keywordBuiltinGroups:{'candidate-manual':'Assets','candidate-no-home':'Assets'}};
+  reviewContext.renderPendingGalleryCandidateReview('reverse','',reviewSettings,reviewState.engineCatalog);
+  const reviewPanel=reviewNodes['#galleryPendingCandidateReview'];
+  const reviewGroupHost=reviewNodes['#galleryPendingCandidateGroups'];
+  A.equal(reviewPanel.hidden,false,'review-only candidate panel is visible for the selected category');
+  A.match(reviewNodes['#galleryPendingCandidateSummary'].textContent,/以图搜图 2 项/);
+  A.equal(reviewGroupHost.children.length,1,'candidates use the configured user group');
+  A.equal(reviewGroupHost.children[0].children[0].textContent,'Assets（2）');
+  const reviewItems=reviewGroupHost.children[0].children[1].children;
+  A.equal(reviewItems.length,2,'deleted and other-category candidates are excluded');
+  const safeOpen=reviewItems[0].children[1],unsafeOpen=reviewItems[1].children[1];
+  A.equal(safeOpen.disabled,false);
+  A.equal(unsafeOpen.disabled,true,'candidate without a verified HTTPS homepage cannot be opened');
+  A.equal(reviewState.engineCatalog.length,1,'review-only candidates never enter the formal gallery engine catalog');
+  A.deepEqual(reviewState.enabled.reverse,['formal-reverse'],'review display does not change enabled state');
+  safeOpen.listeners.click();
+  await new Promise(resolve=>setImmediate(resolve));
+  A.deepEqual(openedCandidateTabs,[{url:'https://manual.example.test/',active:true}],'candidate action only opens the verified homepage for manual review');
+  A.match(reviewNodes['#galleryPendingCandidateStatus'].textContent,/未启动自动搜索或上传/);
   console.log('PASS actual A2 legacy design -> reverse/keyword migration and candidate exclusion');
   console.log('PASS install/update + startup persistence, readback, idempotency, and canonical getSettings');
   console.log('PASS historical design route/pagination compatibility');
