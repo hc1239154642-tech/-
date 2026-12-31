@@ -1,6 +1,7 @@
 const assert=require("node:assert/strict");
 const {test}=require("node:test");
-const fs=require("node:fs");
+const fs=require("node:fs"),vm=require("node:vm");
+vm.runInThisContext(fs.readFileSync('engines.js','utf8'),{filename:'engines.js'});
 const group=require("../group-settings-transfer.js");
 const builtin=["google-images","bing-images","3d66"];
 const custom={id:"custom-123",name:"设计网址",category:"design",mode:"keyword",color:"#64748b",template:"https://example.com/search?q={query}",groupPath:"园林模型"};
@@ -21,7 +22,7 @@ test("round-trip restores group names, builtin associations and enabled choices"
  assert.equal(next.keywordBuiltinGroups["google-images"],"参考图");
  assert.equal(next.customEngines.length,2);
  assert.deepEqual(next.enabled.reverse,["google-lens"]);
- assert.deepEqual(next.enabled.design,["custom-123"]);
+ assert.deepEqual(next.enabled.keyword,["google-images","custom-123"]);assert.equal(next.enabled.design,undefined);
 });
 test("merge preserves unrelated groups and appends new group",()=>{
  const incoming=group.normalize(group.exportSettings({...stored,keywordGroups:["新分组"],customEngines:[]},builtin),builtin);
