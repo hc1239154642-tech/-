@@ -48,7 +48,7 @@ test("pending reference blocks accidental text-only and duplicate submission",as
  assert.equal(f.messages.length,1);assert.equal(f.messages[0].sourceImage,"data:image/png;base64,AA");
  out.resolve({ok:true,opened:true,taskId:"task-1",galleryTabId:1});await flush();assert.equal(f.get("galleryKeywordDialog").open,false);
 });
-test("remove reference before site config arrives preserves choices and starts text-only",async()=>{
+test("remove reference before site config arrives preserves canonical keyword choices and ignores stale design flags",async()=>{
  const settingsGate=deferred(),f=fixture(()=>settingsGate.promise);
  let reads=0;
  const opening=f.api.open({url:"https://images.example/a.png",alt:"query"},{engines:catalog,readImage:async()=>{reads++;return "data:image/png;base64,AA";}});
@@ -56,7 +56,7 @@ test("remove reference before site config arrives preserves choices and starts t
  settingsGate.resolve(settings);await opening;
  assert.equal(reads,1,'the exact selected preview is read synchronously before asynchronous site configuration');assert.equal(f.get("galleryKeywordSubmit").disabled,false);
  f.click("galleryKeywordSubmit");await flush();
- assert.equal(f.messages[0].sourceImage,"");assert.deepEqual(f.messages[0].engines.map(x=>x.id),["a","b"]);
+ assert.equal(f.messages[0].sourceImage,"");assert.deepEqual(f.messages[0].engines.map(x=>x.id),["a"],"canonical keyword selection is authoritative over stale design flags");
 });
 test("close/reopen rejects stale config and image completion",async()=>{
  const old=deferred(),f=fixture();let calls=0;
