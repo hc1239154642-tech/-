@@ -9,6 +9,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
 "use strict";
 const MAX_PAGES=5;
+const isKeywordSearchCategory=category=>category==="keyword"||category==="design";
 function stopFor(error,isStopped,fallback){
  if(isStopped())return "USER_STOPPED";
  const code=String(error?.code||error?.message||error||"");
@@ -209,7 +210,7 @@ async function collect(tabId,engine,api,{maxPages=5,onPage,onNext,onDynamic,resu
   // rebind a dynamic continuation to a reload of the same URL.
   const bound=typeof api.bindPage==="function";
   let startPage=1;
-  if(replay!==null&&(!bound||unlimited||resume!==null||(!["keyword","design"].includes(engine?.category)&&!(allowReverseReplay===true&&engine?.category==="reverse"))||!validReplayProofs(replay.proofs,replay.url)||replay.proofs.length>limit))throw Error("DYNAMIC_REPLAY_INVALID");
+  if(replay!==null&&(!bound||unlimited||resume!==null||(!isKeywordSearchCategory(engine?.category)&&!(allowReverseReplay===true&&engine?.category==="reverse"))||!validReplayProofs(replay.proofs,replay.url)||replay.proofs.length>limit))throw Error("DYNAMIC_REPLAY_INVALID");
   const replayUntil=replay?.proofs.length||0;
   let replayVerified=!replay;
   if(resume!==null){
