@@ -2041,7 +2041,7 @@ AUTHORIZED = {
     },
     'group-management.html': {
         'before': ('100644', '91654245290a01d6011090b6ac64b5607a617b97'),
-        'after': ('100644', '8fdbed778a1c76c0cc1f7313d8f832d21aa426d7'),
+        'after': ('100644', 'f9fc85daf6f8ddf9c38dddc8ffaff6f7f5dd4e91'),
         'test': 'tests/main-v4-group-registry-product-dom.py',
         'test_blob': ('100644', '4cf57682b37692b8a4a172f33bb8abeb2a9f4f64'),
 
