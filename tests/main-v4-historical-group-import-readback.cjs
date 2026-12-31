@@ -65,6 +65,11 @@ console.log('PASS actual options import waits for verified snapshot and config b
   preferredSource+'\n'+source.slice(restoreStart,restoreEnd)+'\nreturn restoreLastGroupImportSnapshot;')(
    {storage:{local:storage}},{locks:{request:async(_name,fn)=>fn()}},T,()=>[],reverseBrand,engineCatalog);
  const engine=(id,name)=>({id,name,category:'keyword',mode:'keyword',color:'#64748b',template:'https://example.com/search?q={query}'});
+ const previous={keywordGroups:['旧分组'],keywordBuiltinGroups:{},customEngines:[engine('custom-before','之前网站')],
+  enabled:{keyword:[],design:[],reverse:['google-lens','bing-visual','yandex-kz','pinterest-lens']},
+  reverseBrandOrder:['google','bing','yandex','pinterest'],
+  reverseEngineOrder:['google-lens','bing-visual','yandex-kz','pinterest-lens'],
+  preferredReverseEngines:{google:'stale-google',bing:'stale-bing',yandex:'stale-yandex',pinterest:'stale-pinterest'},hiddenEngineKeys:[]};
  const current={keywordGroups:['新分组'],keywordBuiltinGroups:{},customEngines:[engine('custom-current','当前网站')],enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],hiddenEngineKeys:[]};
  const disk={...structuredClone(current),lastGroupImportSnapshot:{at:123,data:structuredClone(previous)}};
  const storage={get:async keys=>Object.fromEntries(keys.filter(k=>Object.prototype.hasOwnProperty.call(disk,k)).map(k=>[k,structuredClone(disk[k])])),
