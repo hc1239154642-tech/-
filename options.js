@@ -1123,7 +1123,7 @@ function managedSiteCards(sites) {
  });
 }
 function managedSiteModeLabel(engine) {
- const categories=new Set((engine._members||[engine]).map(x=>x.category));
+ const categories=new Set((engine._members||[engine]).map(x=>JingSouResourceCategoryMigration.canonicalCategory(x.category)));
  return [["keyword","关键词搜索"],["reverse","以图搜图"]].filter(([k])=>categories.has(k)).map(([,v])=>v).join(" / ");
 }
 function managedSiteGroupNote(engine){
@@ -1283,7 +1283,8 @@ function renderBuiltinManager(){
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review",regionTrial=e.regionCandidate===true;
   const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索"};
   const scope=document.createElement("small");scope.className="builtin-manage-category";
-  scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
+  const category=JingSouResourceCategoryMigration.canonicalCategory(e.category);
+  scope.textContent=[categoryLabels[category]||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
   if(pending){
    const detail=document.createElement("small");detail.className="builtin-manage-evidence";
    const labels={"provider-doc":"官方文档","mobile-doc":"移动端文档","community-list":"第三方目录线索"};
