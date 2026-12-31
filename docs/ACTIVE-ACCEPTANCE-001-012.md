@@ -1,3 +1,9 @@
+## 2026-12-31｜BULK-SORT-FOUR-ACTION-REGRESSION
+
+- 增加四个批量排序动作的独立回归：置顶/置底调用 moveSelectedWithinBrands；上移/下移调用 shiftSelectedWithinBrands；多品牌选中时各自在本品牌边界内移动，不跨品牌、不改启用状态。
+- 测试同时核对 UI action 分派，防止按钮仍显示但没有接入对应排序模型。当前为自动化模型与分派合同；真实 Windows Chrome 鼠标拖动/多选操作仍需宿主验收。
+- 状态：TEST_ADDED / EXACT_HEAD_CI_PENDING。
+
 ## 2026-12-31｜REVERSE-ORDER-INTERACTION-AND-GROUP-ORDER-UNIFICATION
 
 - **范围**：设置「以图搜图网站排序与显示管理」为引擎排序唯一事实源；品牌顺序、品牌内引擎/地区顺序继续通过 reverseBrandOrder + reverseEngineOrder 统一组合，弹窗和图库只消费该顺序。关键词网站分组顺序是独立对象，沿用 keywordGroups 数组作为唯一组顺序；分组成员不另存一份引擎排序，组内引擎按全局引擎顺序派生。
