@@ -16,11 +16,11 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 AUTHORIZED = {
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md': {
         'before': None,
-        'after': ('100644', '01378e75da4d598501b8219a407275406e3342c0'),
+        'after': ('100644', '6678dc09cf81284c8cbfe50370cf33b16dda78f8'),
     },
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json': {
         'before': None,
-        'after': ('100644', '341fb976475560c443e432ea36c7443b7110160c'),
+        'after': ('100644', 'c2cb8c964978eb7d17d225160dbe02b94e1d097f'),
     },
     'tools/a1-resource-catalog-audit.cjs': {
         'before': None,
