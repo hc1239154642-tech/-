@@ -4969,6 +4969,15 @@ I01–I12 的准入账本继续以 [V4-FUNCTION-INHERITANCE-GATE.json](source-au
 - **CI 修复**：将 concurrency group 改为 `main-v4-admission-${{ github.event.pull_request.number || github.ref }}`，使 PR 以 PR number 隔离、push 以完整 ref 隔离。工作流 Blob 更新为 `407189c092558bd9bcf158297feb00bbfee796fc`；Guard 对应 workflow after pin 已更新，Guard Blob 为 `bf723c5af8e109de8b838a14363ee183cb47d11f`。
 - **当前状态**：该修复后的最终 push HEAD 尚待 Actions 启动并完成。所有 A5/A6 测试执行结果仍为 `PENDING / NOT_RUN`，直至取得非 cancelled 的精确 HEAD workflow run 和 job 日志。
 
+## 2026-12-31｜A5-GALLERY-CANDIDATE-REVIEW + A6-CI-RECONCILIATION
+
+- **A5 图库候选入口**：新增独立折叠区 `｜待审核候选`，按当前 reverse/keyword 类别筛选，并按设置中的分组归属展示。候选仍不进入 `state.engineCatalog`、正式图标、分组批量派发、重试、续采或成功统计；唯一动作是校验 HTTPS 官网后打开独立标签供人工核验。源码 Blob：`gallery.html` `48ff0fc806c6c72c0eeb0e325bf375d61e72a3ff`；`gallery.js` `83ef4b09ae3036221595a86595a2c9bc225aecc1`；`gallery.css` `1b5551e6204fb3998852b89e65f719aa380090ac`。图库先加载候选目录和 `engine-registry.js`，再加载 `gallery.js`。
+- **A5/A6 专项测试**：`tests/a5-two-domain-task-chain.cjs` Blob `b64e0fa3ffa29e80039ec8f063ed914de21ead25` 已加入候选分组、删除候选过滤、无安全官网禁用、只打开被点击官网、状态/启用目录不变等 DOM harness；同时保留迁移 Storage 写失败可重试、读回不一致报错、历史类别路由与续采、候选重试/采集拒绝断言。
+- **A6 目录回归修正**：`tests/engine-registry.cjs` Blob `c496347547e1d1507a91579d06dc353b1f7843d5` 将正式 reverse+keyword 双能力站点期望从旧 6 个调整为迁移后 9 个（新增 `3d66`、`jjkjnet`、`znzmo`），候选总目录双能力站点期望调整为 10；上一轮 retained test log 已确认失败正是旧 6 个站点断言，其他先行测试通过。新期望仍待当前精确 HEAD 执行确认。
+- **A1 审计产物刷新**：准入工作流已重新生成并提交基线矩阵/报告，当前 Blob：矩阵 `c2cb8c964978eb7d17d225160dbe02b94e1d097f`，报告 `6678dc09cf81284c8cbfe50370cf33b16dda78f8`；Guard 的主授权 pin 与 supplemental pin 已统一到这两个值，重复 pin 冲突检查为 0。
+- **A6 CI 接线**：工作流 Blob `9aace4a5b3ed3fe58984aed1f07f3da019cc0b79` 已明确为 integration branch 增加 `push` trigger，并为每个 A5/A6 聚焦 CJS 单独保留日志 artifact；shell 已显式 `set +e`，确保一个测试失败不会阻止后续专项测试执行。Guard Blob `9d258885810d9f60c51e8ad4602abac3bb92ae0e` 已同步相关源码/测试/工作流精确 Blob；本次解析的授权引用不存在同路径不同 Blob 冲突。
+- **执行状态**：Run `52957946256` 的 retained logs 证实旧 `engine-registry.cjs` 断言失败；Run `52958872298` 在 checkout 阶段被取消，未执行专项测试。故本节所有新增 A5/A6 行为测试仍为 `PENDING / NOT_RUN`，等待最新分支提交触发的完整准入回执。未合并 main、未解除 Draft、未打包。
+
 ## 集中清理收口：已验证范围与剩余条件
 
 **已验证清理范围：** 累计16个无调用生产函数、1个旧上传入口、1项不再使用的debugger权限；去除10次重复身份校验，唯一规则入口AGENTS.md；48份旧过程报告归档、1个相同Blob副本移除，2个开发证据模块不随包分发。仓库1032→983文件，文档330→282；精简TEST包203文件、8,918,605字节，SHA256 `a9d51e6423e9f1a86535f7ecf07bcd85b84dc44b70ff088c13afd32e99f9501b`，[真实CI证据工件](https://github.com/hc1239154642-tech/-/actions/runs/47848620431/artifacts/16073128094)，未发布。原测试、功能入口、许可证、模型及回退保护保留。142/142记录历史唯一提交已验证归档可达；当前157个refs未删除。
