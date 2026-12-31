@@ -104,12 +104,12 @@ const ENGINE_CATALOG = [
   { id: "naver", name: "Naver", category: "keyword", mode: "keyword", color: "#03c75a", template: "https://search.naver.com/search.naver?where=nexearch&query={query}" },
   { id: "yahoo-hk", name: "Yahoo 香港", category: "keyword", mode: "keyword", color: "#6001d2", template: "https://hk.search.yahoo.com/search?p={query}" },
 
-  { id: "3d66", name: "3D溜溜", category: "design", mode: "keyword", color: "#ff7200", template: "https://www.3d66.com/search.html?keyword={query}" },
-  { id: "jjkjnet", name: "集简设计", category: "design", mode: "keyword", color: "#1d72e8", template: "https://www.jjkjnet.com/search/index/keyword/{query}.html" },
-  { id: "znzmo-3d", name: "知末 3D", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/3d.html?keyword={query}" },
-  { id: "znzmo-su", name: "知末 SU", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/su.html?keyword={query}" },
-  { id: "znzmo-cad", name: "知末 CAD", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/cad.html?keyword={query}" },
-  { id: "znzmo-picture", name: "知末 图片", category: "design", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
+  { id: "3d66", name: "3D溜溜", category: "keyword", mode: "keyword", color: "#ff7200", template: "https://www.3d66.com/search.html?keyword={query}" },
+  { id: "jjkjnet", name: "集简设计", category: "keyword", mode: "keyword", color: "#1d72e8", template: "https://www.jjkjnet.com/search/index/keyword/{query}.html" },
+  { id: "znzmo-3d", name: "知末 3D", category: "keyword", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/3d.html?keyword={query}" },
+  { id: "znzmo-su", name: "知末 SU", category: "keyword", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/su.html?keyword={query}" },
+  { id: "znzmo-cad", name: "知末 CAD", category: "keyword", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/cad.html?keyword={query}" },
+  { id: "znzmo-picture", name: "知末 图片", category: "keyword", mode: "keyword", color: "#ee3b2f", template: "https://www.znzmo.com/picture.html?keyword={query}" }
 ];
 
 function jingsouManagedSiteKey(engine) {
@@ -162,15 +162,18 @@ function jingsouVisibleEngines(engines,hidden){
 // executable definition; the current saved registry owns the actual URL and mode.
 function jingsouResolveDispatchEngines(requested,catalog,custom,hidden){
  if(!Array.isArray(requested)||!Array.isArray(catalog)||!Array.isArray(custom)||requested.length>500)throw Error("引擎注册表或选择无效");
- const index=new Map(),duplicates=new Set();for(const e of [...catalog,...custom]){if(!e||typeof e.id!=="string")continue;if(index.has(e.id))duplicates.add(e.id);else index.set(e.id,e);}
+ const normalizedCustom=custom.map(engine=>engine?.category==="design"
+  ?jingsouNormalizeResourceSettings({customEngines:[engine]}).customEngines[0]
+  :engine);
+ const index=new Map(),duplicates=new Set();for(const e of [...catalog,...normalizedCustom]){if(!e||typeof e.id!=="string")continue;if(index.has(e.id))duplicates.add(e.id);else index.set(e.id,e);}
  const out=[],seen=new Set();for(const selection of requested){
   const requestedId=typeof selection==="string"?selection:selection?.id;let e=index.get(requestedId);
   if(typeof requestedId!=="string"||duplicates.has(requestedId)||!e)throw Error("引擎未登记或身份冲突，请刷新搜索列表");
-  if(typeof selection!=="string"&&selection.category!==undefined&&selection.category!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");
+  if(typeof selection!=="string"&&selection.category!==undefined&&jingsouCanonicalResourceCategory(selection.category)!==e.category)throw Error("引擎类型已变化，请刷新搜索列表");
   if(e.legacyAliasOf){e=index.get(e.legacyAliasOf);if(!e||duplicates.has(e.id))throw Error("历史引擎别名目标不存在或身份冲突，请刷新搜索列表");}
   const id=e.id;if(seen.has(id))continue;seen.add(id);if(jingsouEngineHidden(e,hidden))continue;
   if(!catalog.some(x=>x.id===id)){
-   if(!id.startsWith("custom-")||!['reverse','keyword','design'].includes(e.category))throw Error("自定义引擎注册格式无效");
+   if(!id.startsWith("custom-")||!['reverse','keyword'].includes(e.category))throw Error("自定义引擎注册格式无效");
    if(e.category==='reverse')customReverseDefinition(e.mode,e.home||e.template,"",e.uploadSelector,e.uploadFlow,e.uploadRule);
    else{const template=e.template,marker='JINGSOU_REGISTRY_QUERY';if(e.mode!=='keyword'||typeof template!=='string'||template.includes(marker)||template.split('{query}').length!==2)throw Error("自定义搜索模板无效");const u=new URL(template.replace('{query}',marker));if(u.protocol!=='https:'||u.username||u.password||u.hostname.includes(marker.toLowerCase())||u.hash.includes(marker)||!(u.pathname.includes(marker)||[...u.searchParams.values()].some(v=>v.includes(marker))))throw Error("自定义搜索模板身份无效");}
   }
@@ -197,14 +200,76 @@ function jingsouManagedSiteGroup(engine,assignments,catalog=ENGINE_CATALOG){
  return assignments?.[preferred.id]||peers.map(x=>assignments?.[x.id]).find(Boolean)||own;
 }
 
+
+// Canonical two-category migration for persisted settings and historical task metadata.
+// Legacy "design" is only a compatibility alias; it is never emitted as a current category.
+function jingsouCanonicalResourceCategory(category){
+  return category==="design"?"keyword":(["reverse","keyword"].includes(category)?category:null);
+}
+function jingsouNormalizeResourceSettings(settings,options={}){
+  if(!settings||typeof settings!=="object"||Array.isArray(settings))throw Error("RESOURCE_SETTINGS_INVALID");
+  const next={...settings};
+  const registry=globalThis.JingSouEngineRegistry;
+  const hasExplicitCandidateIds=Array.isArray(options.pendingCandidateIds);
+  const hasRegistryCandidates=Array.isArray(registry?.pendingCandidates);
+  const candidateIds=new Set(hasExplicitCandidateIds
+    ?options.pendingCandidateIds.filter(id=>typeof id==="string")
+    :hasRegistryCandidates?registry.pendingCandidates.map(row=>row?.id).filter(id=>typeof id==="string"):[]);
+  if(Object.prototype.hasOwnProperty.call(settings.enabled||{},"design")&&!hasExplicitCandidateIds&&!hasRegistryCandidates)
+    throw Error("PENDING_CANDIDATE_REGISTRY_UNAVAILABLE");
+  if(Object.prototype.hasOwnProperty.call(settings,"customEngines")){
+    if(!Array.isArray(settings.customEngines))throw Error("CUSTOM_ENGINE_STORAGE_INVALID");
+    let changed=false;
+    next.customEngines=settings.customEngines.map(engine=>{
+      if(!engine||typeof engine!=="object"||Array.isArray(engine))throw Error("CUSTOM_ENGINE_STORAGE_INVALID");
+      if(engine.category!=="design")return engine;
+      const template=engine.template,mode=engine.mode;
+      if((mode==="keyword"||mode===undefined)&&typeof template==="string"&&template.split("{query}").length===2&&!template.includes("{imageUrl}")){
+        changed=true;return {...engine,category:"keyword"};
+      }
+      if(mode==="url"&&typeof template==="string"&&template.split("{imageUrl}").length===2){
+        changed=true;return {...engine,category:"reverse"};
+      }
+      if(mode==="assist"&&(typeof engine.uploadSelector==="string"||engine.uploadFlow||engine.uploadRule)&&typeof engine.home==="string"){
+        changed=true;return {...engine,category:"reverse"};
+      }
+      throw Error("LEGACY_DESIGN_ENGINE_UNCLASSIFIED:"+String(engine.id||"unknown"));
+    });
+    if(!changed)next.customEngines=settings.customEngines;
+  }
+  if(Object.prototype.hasOwnProperty.call(settings,"enabled")){
+    const raw=settings.enabled;
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))throw Error("ENABLED_STORAGE_INVALID");
+    const enabled={...raw};
+    const hasDesign=Object.prototype.hasOwnProperty.call(raw,"design");
+    const hasKeyword=Object.prototype.hasOwnProperty.call(raw,"keyword");
+    const hasReverse=Object.prototype.hasOwnProperty.call(raw,"reverse");
+    const keyword=hasKeyword?raw.keyword:[];
+    const design=hasDesign?raw.design:[];
+    const reverse=hasReverse?raw.reverse:[];
+    if(!Array.isArray(keyword)||!Array.isArray(design)||!Array.isArray(reverse))throw Error("ENABLED_CATEGORY_STORAGE_INVALID");
+    const safe=rows=>rows.filter(id=>!candidateIds.has(id));
+    if(hasKeyword||hasDesign)enabled.keyword=[...new Set(safe([...keyword,...design]))];
+    if(hasReverse)enabled.reverse=safe(reverse);
+    delete enabled.design;
+    next.enabled=enabled;
+  }
+  return next;
+}
+const JingSouResourceCategoryMigration=Object.freeze({
+  canonicalCategory:jingsouCanonicalResourceCategory,
+  normalizeSettings:jingsouNormalizeResourceSettings,
+  categories:Object.freeze(["reverse","keyword"]),
+  legacyCategory:"design"
+});
+
 const DEFAULT_ENABLED = {
   reverse: ["google-lens", "bing-visual", "yandex-kz", "pinterest-lens"],
-  keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search"],
-  design: ["3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
+  keyword: ["google-images", "yandex-images", "bing-images", "baidu-images", "sogou-images", "so-images", "duckduckgo-images", "flickr", "pinterest", "mungfali", "xiaohongshu", "huaban", "wechat-search", "3d66", "jjkjnet", "znzmo-3d", "znzmo-su", "znzmo-cad", "znzmo-picture"]
 };
 
 function buildEngineUrl(engine, value) {
-  if (["keyword","design"].includes(engine.category)&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
+  if (jingsouCanonicalResourceCategory(engine.category)==="keyword"&&(["contextsearch-get","opensearch-get","learned-form-get","imu-domain-r5","google-site-fallback"].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||"")))) {
     const guard=globalThis.JingSouKeywordRouteGuard;
     if (!guard?.buildGuardedGet) throw Error("GUARDED_GET_VALIDATOR_UNAVAILABLE");
     return guard.buildGuardedGet(engine,value);
@@ -478,6 +543,7 @@ function customReverseSummary(response) {
 
 globalThis.ENGINE_CATALOG = ENGINE_CATALOG;
 globalThis.DEFAULT_ENABLED = DEFAULT_ENABLED;
+globalThis.JingSouResourceCategoryMigration=JingSouResourceCategoryMigration;
 globalThis.buildEngineUrl = buildEngineUrl;
 globalThis.jingsouBuildLearnedUploadRule=jingsouBuildLearnedUploadRule;
 globalThis.jingsouVerifyLearnedUploadRule=jingsouVerifyLearnedUploadRule;
