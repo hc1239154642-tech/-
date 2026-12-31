@@ -16,11 +16,11 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 AUTHORIZED = {
     'engine-health.js': {
         'after': ('100644', 'e55f42accfd2ed8a9f2feec0cb906a71beca0cd1'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}],
     },
     'reverse-brand-order.js': {
         'after': ('100644', '40367d83816c83c775ba0544fe6672a6d637805e'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}],
     },
     'tests/bug-001-008-workspace-regression.cjs': {
         'before': ('100644', '5e177f40c1b76a77f18f580b9f3b1415af95cfae'),
@@ -110,7 +110,7 @@ AUTHORIZED = {
         'after': ('100644', '9eb212c94d04a2caaf690a29b704694409ec7ac5'),
         'tests': [
             {'path': 'tests/r15-s63-site-rule-continuation.cjs', 'blob': ('100644', '9eb212c94d04a2caaf690a29b704694409ec7ac5')},
-            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', '629240dc252a7baf20cf89c0e4476154133d43f1')},
+            {'path': 'tests/main-v4-yandex-entry-ambiguity-dom.py', 'blob': ('100644', 'b8e1315984b8a55684c98bd0a7addb2340f342e5')},
         ],
 
 
@@ -757,7 +757,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
+        'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
 
 
 
@@ -1934,7 +1934,7 @@ AUTHORIZED = {
         'before': ('100644', '72905a33c7b5d82ebd272e9548cedf8dd0d06d8d'),
         'after': ('100644', 'bf297bc34c4353fe3bc8e0aa31261b5beda63e96'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-popup-clipboard-button.cjs', 'blob': ('100644', '887e17e84a2a2d5dbb4875e22473ffc3b129de28')},
             {'path': 'tests/main-v4-area-selection-pointer.cjs', 'blob': ('100644', '14641fc516efd1cf8facddb5b58858f7a675e7aa')},
             {'path': 'tests/google-region-policy.cjs', 'blob': ('100644', 'adf18d8405e650361ad0d8737102c4381c1eedf9')},
@@ -1953,12 +1953,12 @@ AUTHORIZED = {
     },
     'options.html': {
         'after': ('100644', '70adeda01167561428fdce74e71a58a5dc0f4da6'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}],
     },
     'options.js': {
         'after': ('100644', '1fba4db8d935e1146207fdbce5110e5b1c894c3a'),
         'tests': [
-            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')},
+            {'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')},
             {'path': 'tests/main-v4-historical-group-import-readback.cjs', 'blob': ('100644', '8f216707d3bae4791ce3a4d245bd53075aecde52')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', '700ff307186ef6c1c97c6cb6d957904ee44afeca')},
         ],
@@ -2968,7 +2968,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '3f18cec8759d0120eac8ccd0591630369d7075d3'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
+        'test_blob': ('100644', '7fe2ebc8a96656024a0021c6465a2a8df561edfc'),
 
 
 
@@ -2983,7 +2983,7 @@ AUTHORIZED = {
     'initial-site-config.js': {
         'before': ('100644', '6d69f4f13e9476e5652a6bfc6a53d25fdde9100e'),
         'after': ('100644', '086c56a67f62addef6e56b285e3c92907c474f1b'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '5c5f8193d7e586437328663865690dd12dbf5d9f')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}, {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '5c5f8193d7e586437328663865690dd12dbf5d9f')}],
 
 
 
@@ -3424,11 +3424,11 @@ AUTHORIZED = {
     'gallery-sidebar-layout.css': {
         'before': ('100644', '19ae54afc21dcd7f3335c79d9dc50bbba6ade821'),
         'after': ('100644', 'f4fc7c93c26edb87228041a5098d64138e264bba'),
-        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', '628b510dd54fa96331fdd098d9a02695ab881efd')}],
+        'tests': [{'path': 'tests/main-v4-visual-entry-completeness.cjs', 'blob': ('100644', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f')}],
     },
     'options.css': {
         'after': ('100644', 'fee20a03ed5eb4a26ee5b1c6f2846446f53af096'),
-        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', 'b914c30a1fe44fffd6ea1d2d6ab50d6d05b5f06d')}],
+        'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '0b4aecbe33f987356fbcfd983156a4a146165618')}],
     },
     'tests/v4-r13-extraction-dom.py': {
         'before': ('100644', '8d0409ffa9dc16a9548a1c932875c86eb652c6a3'),
@@ -3673,7 +3673,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '7594fd3b3ee89c0298ed3247a9e387874ae614c0'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '8fba19eccb9f96039aa037cee8050692f526f8e9'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '83e6a4fd719e1f3e38ec0a79d2a51c8f59ffe9ad'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '7fecda7230d09f914d46e85e16feecae33481d34'),
