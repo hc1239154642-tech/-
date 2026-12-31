@@ -24,7 +24,7 @@ AUTHORIZED = {
     },
     'tools/a1-resource-catalog-audit.cjs': {
         'before': None,
-        'after': ('100644', 'da88c630fcc5f4e2d4a48dca406bd33143271476'),
+        'after': ('100644', '715bf5bba7892033b2a12f87629dd074ae53a4fb'),
     },
     'tests/main-v4-gallery-source-console-catalog.cjs': {
         'before': ('100644', 'db5ea75029c57b0d0537a940deb32297c1c671ec'),
@@ -2306,6 +2306,10 @@ AUTHORIZED = {
             {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
             {'path': 'tests/multi-engine-task-runtime.cjs', 'blob': ('100644', 'd851b3121374b24120c3baac8fd8bfc2c1dc1881')},
             {'path': 'tests/main-v4-reverse-engine-order-sync.cjs', 'blob': ('100644', 'e99780005c17d981c628cb2a2dd29858411d0e13')},
+            {'path': 'tools/a1-resource-catalog-audit.cjs', 'blob': ('100644', '715bf5bba7892033b2a12f87629dd074ae53a4fb')},
+            {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
+            {'path': 'tests/main-v4-engine-open-publisher-joint.cjs', 'blob': ('100644', '1c4d1dc03b18b89edb8afb01a3b1dbbe4ae1b8b9')},
+            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', 'cd98022bfc646a1c6f2b42a1a52bd050fbd568b8')},
 ],
 
 
@@ -3706,7 +3710,7 @@ PINNED_FILES = (
     ('tests/main-v4-selection-render-boundary.cjs', 'd6fa01d3c9d00f0e1dae5dc22d2a1c7807dde5ad'),
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tests/main-v4-gallery-source-console-catalog.cjs', '692e45ba33df904dff07bc2411badaaea3a1d350'),
-    ('tools/a1-resource-catalog-audit.cjs', 'da88c630fcc5f4e2d4a48dca406bd33143271476'),
+    ('tools/a1-resource-catalog-audit.cjs', '715bf5bba7892033b2a12f87629dd074ae53a4fb'),
     ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md', '01378e75da4d598501b8219a407275406e3342c0'),
     ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json', '341fb976475560c443e432ea36c7443b7110160c'),
     ('tools/main_branch_audit.py', 'fdb60c793f325e3a290bb0504089324018539ac1'),
