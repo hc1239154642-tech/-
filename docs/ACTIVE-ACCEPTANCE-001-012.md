@@ -6293,4 +6293,5 @@ This is an append-only evidence record. It does not promote any I01–I12 status
 - **接入范围**：options.html、group-management.html、popup.html、gallery.html 均加载同一 helper；options.js、popup.js、gallery.js 使用同一 normalize。没有新增第二份 group order 存储键；现有 keywordGroups 仍是显式分组顺序的持久化来源。
 - **保护**：不改变分组成员归属、启用状态、搜索模式、反向搜图两组分类、图库布局、任务派发与历史数据；空分组仍保留，未分组不作为可排序用户组。
 - **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
-- **状态**：SOURCE_PATCH_PENDING / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
+- **按钮盘点纠正**：六个关键词/以图搜图模板候选按钮并非失联；options.js 通过 kind/prefix 动态拼接 ID 并绑定 inferOpenedWebsites/saveInferredSites，且标签读取权限已在 manifest 配置。初次只按字面 ID 搜索是误报；新增回归锁定动态绑定，不做多余运行时改动。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
