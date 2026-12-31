@@ -9,6 +9,10 @@ const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
+const outDir = path.join(root, 'docs/source-audit');
+const jsonPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json');
+const mdPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md');
+const check = process.argv.includes('--check');
 const sources = [
   'engines.js',
   'engine-registry.js',
@@ -297,10 +301,6 @@ const lines = [
   '本报告由 tools/a1-resource-catalog-audit.cjs 生成。A6 应将其状态映射回现有唯一动态验收台账，不另建第二份任务队列。'
 ];
 const report = lines.join('\n') + '\n';
-const outDir = path.join(root, 'docs/source-audit');
-const jsonPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json');
-const mdPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md');
-const check = process.argv.includes('--check');
 if (check) {
   const stable = value => Array.isArray(value) ? value.map(stable) :
     value && typeof value === 'object'
