@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231' || github.ref_name == 'fix/popup-two-engine-groups-gallery-restore-20261231')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231' || github.event.pull_request.head.ref == 'fix/popup-two-engine-groups-gallery-restore-20261231') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -61,6 +61,7 @@ jobs:
           node tests/main-v4-visual-entry-completeness.cjs
           node tests/main-v4-visual-upload-recovery.cjs
           node tests/visual-score-v3.cjs
+          node tests/main-v4-reverse-engine-order-sync.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
       - name: Validate current HEAD authorized source pins and append-only acceptance ledger
@@ -146,9 +147,15 @@ jobs:
           python tests/main-v4-bookmark-gallery-bridge-dom.py
           python tests/host-bug008-brand-dom.py
           JINGSOU_UI_EVIDENCE="$RUNNER_TEMP/jingsou-ui-review" python tests/bookmark-browser-hub-dom.py
+      - name: Validate edited settings and pending group fixture syntax
+        run: |
+          node --check options.js
+          python -m py_compile tests/v4-builtin-management-dom.py
       - name: Both actual settings pages expose the same unified engine manager
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: python tests/main-v4-group-registry-product-dom.py
+        run: |
+          python tests/main-v4-group-registry-product-dom.py
+          python tests/v4-builtin-management-dom.py
       - name: Existing learner recorder and integrated marker toolbar DOM regressions
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |

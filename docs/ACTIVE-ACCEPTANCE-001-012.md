@@ -1,3 +1,209 @@
+## 2026-12-31｜PR117-RESTORE-TEST-AND-LEDGER-PIN-RECONCILIATION
+
+- **精确复核**：历史恢复测试当前 Blob `af1974fe8750322446213a96ade74b38f20a392e`，活动台账当前 Blob `e2da3098387e105eede78c1fd1c4002658ebf409`；Guard 原 pin 仍分别指向旧 test Blob `aa9a00957cc5e4359f6d0c6d7cbb0714b3f8eb4c` 和旧 ledger Blob `daf3099d470d77acfd36786299c14829112d7f86`。
+- **整改**：同步 Guard 的历史恢复测试精确 Blob 和 ACTIVE_LEDGER 精确 Blob；不改测试断言、不跳过校验。
+- **状态**：EXACT_BLOB_PINS_RECONCILED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PR117-PACKAGE-GATE-CONTRACT-TEST-ALIGNMENT
+
+- **首次失败保留**：Main V4 full CJS differential on exact PR head 5e0747865a78ff79c8bc2206b269222dfbce4333 报告 `windows-host-validation-candidate-contract.cjs` 失败：测试仍断言 browser-test-package workflow 必须绑定 PR #116，而本批已按精确源码身份将 admission-gated package workflow 更新为 PR #117。
+- **整改**：同步更新契约测试中的 PR 编号与错误文案为 #117；保留精确 merged head、required checks、单层 ZIP、CRC、BUILD-IDENTITY、SHA-256 与 host NOT_RUN 等既有门禁，不降低测试条件。Guard test Blob pin 同批更新。
+- **状态**：PACKAGE_GATE_TEST_CONTRACT_ALIGNED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PR117-HISTORICAL-RESTORE-IGNORE-STALE-PREFERRED-MIRROR
+
+- **精确失败**：PR HEAD `5e0747865a78ff79c8bc2206b269222dfbce4333` 的 Main V4 CJS 差分在 `tests/main-v4-historical-group-import-readback.cjs` 中触发 `INVALID_PREFERRED_REVERSE_ENGINE`。旧导入前快照故意包含过期的 `preferredReverseEngines` 值；历史恢复函数先把该兼容镜像交给严格的通用导入校验，因而在按 canonical 顺序派生新镜像前中止。
+- **根因修复**：仅在 `restoreLastGroupImportSnapshot()` 内删除旧快照的 `preferredReverseEngines` 字段，再用严格 `JingSouGroupTransfer.normalize()` 校验其余配置；恢复完成后继续从 `reverseEngineOrder + reverseBrandOrder` 派生首选镜像。未放宽外部文件导入校验，也未改变显式首选设置行为。
+- **源码身份**：`options.js` 旧 Blob `338c153715037560f8d66e45395e5043d189a22b` → 新 Blob `308b0b90fd0a8ca2e6caafbbc2c30a92fb325b27`；父提交 `5e0747865a78ff79c8bc2206b269222dfbce4333`，父 Tree `8a7a32c12d0a909a0ba8d0759e20125a63e54cb7`。现有历史恢复回归已覆盖 stale mirror 反例，需在新精确 HEAD 重跑。
+- **反模式预检**：Software Development Audit Skill V1.13.2，main commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`；按 ANTI-START-01/02/05/07/10/11/15/20/21 执行基线核对、最小差异、真实脚本依赖和功能守恒；失败处理按 ANTI-FAIL-03/06/09/13/20，不放宽断言。NEW_ANTI_PATTERN=NONE。
+- **状态**：SOURCE_PATCH_READY / GUARD_AND_LEDGER_UPDATE_IN_BATCH / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_HOST_NOT_RUN。
+
+## 2026-12-31｜TEST-ONLY-PACKAGE-GATE-PR117
+
+- 将 admission-gated TEST-ONLY browser package workflow 的精确来源从已合并 PR #116 更新为本批 PR #117。合并后仅当 PR #117 精确 head 的 initial-v4-admission、download-evidence-regression、Seven-page V4 UI/offline DOM、actionlint 全部成功且 merge commit 已进入 main，才构建测试包。
+- 保留单层 ZIP、禁止 ZIP-in-ZIP、CRC、BUILD-IDENTITY、manifest 版本一致、SHA-256 和 host_acceptance=NOT_RUN 检查；该包只用于真实 Windows/网站验收，不宣称实机通过。
+- 状态：PACKAGE_GATE_BOUND_TO_PR117 / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PR117-PENDING-40-ORDER-TEST-FILTER-ISOLATION
+
+- 第二轮审查发现新增 40/40 顺序断言前仍处于 v4-copyseeker 单项搜索过滤状态；若不清空过滤器，管理列表只返回一条候选，不能代表完整列表。已在读取全量管理列表顺序前显式清空搜索条件；原有单项分组保存断言仍先执行，后续全量列表与分组目录按同一 registry 顺序比较。
+- 状态：TEST-FILTER-CONTEXT-CORRECTED / EXACT-HEAD-CI-RETEST-PENDING。
+
+## 2026-12-31｜PR117-PENDING-40-CANONICAL-ORDER-PARITY
+
+- 40 条 pending-review 候选继续保持 review-only / non-executable，不进入正式 reverseEngineOrder、首选引擎、启用列表、弹窗执行目录或图库执行目录。统一管理列表与分组成员来源均从 JingSouEngineRegistry.pendingCandidates 取序；分组只保存 keywordBuiltinGroups 归属，组名顺序由 keywordGroups + keyword-group-order.js 统一管理，组内候选顺序保持 registry 顺序，不新增 per-group 顺序副本。
+- 新增 DOM 回归：逐项比对 40 条候选在 registry、管理列表、分组列表中的完整 ID 顺序；通过 moveBuiltinKeywordEngine 路径将 40 条全部分配到同一用户分组，再验证归属完整、顺序不变且候选仍不可执行。测试只在精确 HEAD CI 执行后核销。
+- 前一轮 Download Evidence 的 Guard/台账 Blob 失配已由后续提交 f62dcb8dc22a9a2239a6a93d416f4351071acdba 修正；当前 Guard 已精确引用当前活动台账 Blob。该修复不等于排序回归或实机验收通过。
+- 状态：CANONICAL-CANDIDATE-ORDER-PARITY-TEST-ADDED / EXACT-HEAD-CI-PENDING / USER-HOST-TEST-NOT_RUN。
+
+## 2026-12-31｜BOTH-SETTINGS-PAGES-GROUP-ORDER-HELPER
+
+- 两个实际设置入口页都已按脚本顺序加载 keyword-group-order.js；统一管理器的 Playwright 回归夹具此前遗漏该依赖，导致在真实页面测试中无法执行共享分组顺序函数。现将 helper 纳入依赖清单和脚本加载序列，验证 options.html 与 group-management.html 使用同一排序模型。
+- 状态：BOTH-SETTINGS-PAGES-FIXTURE_ALIGNED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜UNIFIED-ENGINE-MANAGER-DOM-SHARED-ORDER-DEPENDENCY
+
+- **首次失败保留**：Seven-page UI/DOM run 52933420337 在 `tests/main-v4-group-registry-product-dom.py` 第 31 行检查管理目录行数时失败。该 fixture 从 options.js 抽取 `availableKeywordGroups()` / `renderBuiltinManager()` 的真实源码，但其依赖清单漏载 `keyword-group-order.js`；真实 options.html 与 group-management.html 均在 options.js 前加载该公共策略。helper 缺失使 fixture 初始化/渲染不能完成，145 条正式+待核验目录断言未被真实执行。
+- **整改**：把 `keyword-group-order.js` 加入 fixture 的实际脚本依赖加载序列，保持 145/105/40 目录数量、候选不可执行、分组保存与跨页面管理断言不变；同步 Guard exact test Blob pin。未改生产目录/执行器或管理 UI。
+- **状态**：FIXTURE_DEPENDENCY_IDENTIFIED / TEST_FIXTURE_PATCHED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜HISTORICAL-RESTORE-SNAPSHOT-FIXTURE-COMPLETE
+
+- 补齐历史导入恢复回归中遗漏的 previous snapshot fixture。现在快照包含旧分组、旧自定义网站、品牌顺序、引擎顺序及故意过期的 preferredReverseEngines；恢复断言确认旧设置恢复，同时首选镜像按 canonical order 重新派生，不沿用过期镜像。
+- 状态：TEST_FIXTURE_COMPLETE / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PR117-IMPORT-RESTORE-FIXTURE-READER-REFERENCE
+
+- **首次复测证据**：Main V4 run 52933093487，PR HEAD `3cf9443842e9b351ccbeb53a1778575bdccf3665`，full CJS differential 为 394/395，0 missing；唯一新失败仍是 `main-v4-historical-group-import-readback.cjs`，错误 `ReferenceError: read is not defined`，第 60 行。
+- **根因**：前一轮补齐恢复函数依赖时，误在该测试文件中调用 `read()`，但文件只定义了 `fs` 和 `source`，没有 read helper。真实依赖注入设计正确，测试加载器的辅助函数名错误。
+- **整改**：两处 VM 加载改为 `fs.readFileSync(path,'utf8')`，不新增隐式全局或 mock；保留真实 engines.js、reverse-brand-order.js、preferredReverseEnginesFor 及 stale mirror 反例。
+- **精确身份**：修订测试 Blob `dcf5a87d5bbc7970f7219b4bd8b151e9c79a43a1`；同批更新 Guard 的 test_blob/after 和 ACTIVE_LEDGER 精确 Blob pin。
+- **状态**：READER_REFERENCE_FIXED / EXACT_HEAD_FULL_CJS_RETEST_PENDING / WINDOWS_CHROME_RESTORE_NOT_RUN。
+
+## 2026-12-31｜PR117-GALLERY-BRAND-DOM-SHARED-GROUP-ORDER-DEPENDENCY
+
+- **首次失败证据**：Download evidence run 52932904777，job 163880056660，PR HEAD `5dcb8c4e3c0b888a90c088ba7eb11e6d7526a3c8`。Python DOM 与宿主作用域检查、Yandex 精确选择器回归均通过；随后 `tests/host-bug008-brand-dom.py:23` 在调用 `renderSourceConsole()` 时抛出 `ReferenceError: JingSouKeywordGroupOrder is not defined`。
+- **根因**：生产 `gallery.html` 已加载共享 `keyword-group-order.js`，而该离线 Chromium 夹具仅加载 engines/reverse-engine-order/reverse-brand-order/gallery-keyword-engine-selection，漏载真实共享分组排序模块。不是 gallery.js 运行时缺少依赖。
+- **整改**：夹具在 `reverse-brand-order.js` 后、`gallery-keyword-engine-selection.js` 前加载仓库原始 `keyword-group-order.js`；不创建空 stub、不改生产代码。由同一 DOM 场景继续验证统一分组、品牌/地区顺序、分组批量选择、任务切换 stale selection fence。
+- **精确身份**：修订测试 Blob `7d3a8e6cc28803b8e288db6eca810c73c70a2fc2`；同批更新 `tools/main_integration_guard.py` 的 test after/test_blob 和 ACTIVE_LEDGER 精确 Blob pin。
+- **门禁**：ANTI-FAIL-06/13/15/20、ANTI-START-17；Skill V1.13.2 commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`。NEW_ANTI_PATTERN=NONE。
+- **状态**：FIXTURE_DEPENDENCY_RESTORED / GUARD_AND_LEDGER_PINS_UPDATED / EXACT_HEAD_CHROMIUM_RETEST_PENDING。
+
+## 2026-12-31｜PR117-HISTORICAL-IMPORT-RESTORE-FIXTURE-CLOSURE
+
+- **首次失败证据**：Main V4 run 52932516195，PR HEAD `f5db65b3848590730ff964271fbc384fec166d27`，测试 merge checkout `79b469ca5070041ecde299a3ee1f087e1a8333cd`；full CJS differential 报告 CURRENT 393/395、2 个新失败、0 缺失。其中 `tests/main-v4-historical-group-import-readback.cjs` 在恢复测试中报 `ReferenceError: preferredReverseEnginesFor is not defined`。
+- **根因**：测试通过 `new Function` 只截取 `restoreLastGroupImportSnapshot`，但生产恢复函数调用真实的 `preferredReverseEnginesFor`，其依赖 `JingSouReverseBrand` 和 `ENGINE_CATALOG`。夹具未加载这条真实依赖闭包；生产 options.js 中 helper 已存在，属于测试夹具问题，不是产品恢复路径缺函数。
+- **整改**：测试 VM 现在加载真实 `engines.js` 与 `reverse-brand-order.js`，提取真实 `preferredReverseEnginesFor` 并将 helper、品牌模型及真实 `ENGINE_CATALOG` 注入恢复夹具；为历史快照注入过期 preferred 镜像，并断言恢复后按 canonical reverseEngineOrder + reverseBrandOrder 派生正确首选镜像。无快照负例复用同一完整夹具。原有拒绝/回滚断言保留。
+- **精确身份**：修订测试 Blob `46bfad866cc4420f32912ffe879fa49c96e3483a`；同批更新 `tools/main_integration_guard.py` 的全部对应 test_blob/after 引用。
+- **门禁**：ANTI-FAIL-06/13/15/20、ANTI-START-17；Skill V1.13.2 commit `3fabb95023430edaa2803cde402f1ed9df1ea0b3`。NEW_ANTI_PATTERN=NONE。
+- **状态**：FIXTURE_DEPENDENCY_CLOSED_IN_SOURCE / GUARD_PIN_UPDATED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_RESTORE_NOT_RUN。
+
+## 2026-12-31｜PR117-BUILTIN-MANAGER-DOM-INDENTATION
+
+- **首次失败**：Download evidence run 52931960152，job 163876852185，测试 merge checkout `205a81a3bd00ce02b77a5d9823b4ac2608e134c9`，PR HEAD `ee97aa30e9a530525044462218862a66da592657`。从 artifact 18316216250 解压 `jingsou-original-python-dom.json`，确认 `v4-builtin-management-dom.py` 第 13 行为 `IndentationError: unexpected indent`；原因是 validator loader 行缩进比其所在 with 块的兄弟语句多一级。后续 `becdb5e` 已把该行缩进与夹具实际块级对齐；当前须以最新 HEAD 的 Chromium DOM 复测关闭，不改生产代码、不放宽 20 项断言。
+- **证据**：artifact SHA-256 `a833367ca5856ee7735524d50eb44f2271e034c9b7efa8f54e6501b199c7a8f083`；CI 原始 Python 汇总 19/20，失败详情来自 JSON artifact。
+- **状态**：ROOT_CAUSE_CONFIRMED / FIX_PRESENT_IN_HEAD / EXACT_HEAD_CHROMIUM_RETEST_PENDING。
+
+## 2026-12-31｜PENDING-40-GROUP-REGRESSION-ASSERTION-UPDATE
+
+- **首次失败保留**：Main V4 full CJS differential 在 reverse-engine-order-sync 测试第 109 行失败，旧断言要求 group manager 直接调用旧的正式/自定义目录表达式；方案 B 已把该调用抽取为 keywordGroupCatalog()，并有意将 40 条待核验候选纳入 group-order normalization，因此旧断言已过时，不代表运行行为失败。
+- **整改**：将断言升级为检查 keywordGroupCatalog 同时纳入 pending-review、共享 JingSouKeywordGroupOrder.normalize，以及分组栏 pending 候选独立卡片标识；保留弹窗和图库同一排序策略的原有断言。
+- **状态**：STALE_ASSERTION_REPLACED / POSITIVE_NEGATIVE_CONTRACT_EXPANDED / EXACT_HEAD_RETEST_PENDING。
+
+## 2026-12-31｜FRESH-INSTALL-DEFAULT-ENABLE-SOURCE
+
+- 校正默认安装回归的数据来源：preferredReverseEngines/reverseEngineOrder 位于 JingSouInitialSites.defaults；默认启用列表实际来自 engines.js 的 DEFAULT_ENABLED.reverse（脚本顶层 const，必须通过 VM lexical binding 读取），不是 defaults.enabled。
+- 测试现用真实 ENGINE_CATALOG + DEFAULT_ENABLED.reverse，计算每品牌排序首位并断言其与 preferredReverseEngines 相同且默认启用，避免用不存在的配置字段伪造通过。
+- 状态：TEST_FIXTURE_SOURCE_CORRECTED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜ORDER-READBACK-ASSERTION-ALIGNED
+
+- 更新主排序回归断言，使其匹配新的原子保存合同：reverseEngineOrder 与派生 preferredReverseEngines 同次写入、同次回读；错误提示也同时覆盖顺序与首选镜像。旧断言仍要求单字段 set()，已不再适用于新合同。
+- 状态：TEST_CONTRACT_ALIGNED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜BUILTIN-GROUP-DOM-VALIDATOR-DEPENDENCY
+
+- Seven-page DOM evidence isolated the remaining built-in group-move timeout: the test extracted moveBuiltinKeywordEngine/mutateKeywordGroups from options.js but omitted the exact isCustomEngineRecord/isValidCustomEngineStorage helpers defined earlier in that same file. The storage mock was valid; the test fixture therefore raised a missing-helper error before writing keywordBuiltinGroups.
+- Updated the DOM fixture to load the real validation helper source and removed a later permissive inline stub that shadowed it. Runtime group assignment logic is unchanged; the pending candidate remains metadata-only and non-executable.
+- 状态：TEST_FIXTURE_DEPENDENCY_RESTORED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PENDING-40-GROUP-CHROMIUM-FIXTURE-CONTEXT
+
+- **首次失败保留**：精确 HEAD 2d47ce511277a79058215e81d2e212a58b8befac 的 Python DOM 新增分组场景已通过前 7 项（145/40/10 目录口径、候选分组数据源、普通图标库隔离、候选独立卡片）；随后分组保存等待超时。根因是离线页面夹具截取 options.js 时漏装 mutateKeywordGroups 所依赖的 custom-storage validator，非生产分组保存路径失败。
+- **整改**：夹具补齐 isValidCustomEngineStorage/customEngineStorageError 的最小有效实现；生产源码不改动；把该 DOM 回归加入 options.js Guard test map，保持 exact blob 绑定。
+- **状态**：FIRST_FAILURE_RECORDED / FIXTURE_CONTEXT_REPAIRED / EXACT_HEAD_RETEST_PENDING。
+
+## 2026-12-31｜PENDING-40-GROUP-CI-REMEDIATION
+
+- **首次失败保留**：Main V4 exact HEAD 5efc3549d5541983f4a4d9e01c8ed7e5cc3814b7 的 Python DOM 汇总为 19/20；新增 v4-builtin-management-dom.py 首次运行因 Python 断言表达式误用了 JS && 而 SyntaxError。Download Evidence 同 HEAD 的 CJS 回归暴露 options.js 既有 async async function saveBrandState 重复关键字，Node 解析失败；该语法错误在本次分组业务改动之前已存在于分支源码。
+- **整改**：Python 断言改为 and；options.js 删除重复的一个 async，保留 async 函数语义；Main V4 workflow 增加 node --check options.js 与 py_compile 显式语法预检。未删除或放宽任何原有断言。
+- **复测**：修正后需在新精确 HEAD 重跑 Main V4、Download Evidence、Workflow Syntax；Python DOM 目标是 20/20，CJS 不得有失败/缺失。
+- **状态**：FIRST_FAILURE_RECORDED / FIX_COMMITTED_PENDING / EXACT_HEAD_RETEST_PENDING。
+
+## 2026-12-31｜PENDING-40-GROUP-MANAGEMENT-CENTER
+
+- **需求**：方案 B，统一搜索网站管理中心中的 40 条待核验候选也要进入分组管理栏，用户可在统一管理列表逐项选择分组，或在分组栏中查看/拖放调整；正式网站与候选保持明确区分。
+- **根因**：统一引擎管理列表已经展示 40 条 pending-review，并有单条分组下拉及保存；但「我的分组管理栏」和站点分组目录只使用 105 条正式引擎 + 自定义网站，导致候选分组元数据虽可保存，却无法在分组栏中查看成员和计数。
+- **整改**：组目录补齐 40 条 pending-review 的稳定候选记录；待核验候选在分组栏独立成卡，不与正式网站合并；分组顺序推导也包含候选分组归属。可选网站图标库仍不自动加入待核验候选，避免将研究项误显示为可执行网站。候选卡明确标注「待核验候选（仅分组管理）」；分组只写入 keywordBuiltinGroups，不改变 ENGINE_CATALOG、enabled、排序或执行器。
+- **回归**：精确核对 105 正式 / 40 待核验 / 10 research-only；40 条候选全部出现在分组管理数据源；普通可选网站图标库不包含候选；候选卡不与正式网站合并；从统一管理列表调整分组后，keywordBuiltinGroups 和分组模型同步；候选 executable 仍为 false。新增 Python DOM/Chromium 回归并接入 Main V4 workflow。
+- **验收边界**：自动化 CI 待运行；用户 Windows Chrome 实际分组操作由用户测试，当前 NOT_RUN。所有候选仍不进入正式搜索执行器、不自动启用。
+- **状态**：SOURCE_PATCH_READY / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / USER_HOST_TEST_PENDING。
+
+## 2026-12-31｜145-CATALOG-STABLE-ID-AND-CANONICAL-IDENTITY-AUDIT
+
+- **核对对象**：当前分支 engine-registry.js、engines.js、visual-v4/candidates.js、research/v4-visual-lab/catalog.js 与 docs/ENGINE-144-CAPABILITY-MAP-2026-12-06.csv。
+- **数量**：105 正式执行目录 + 40 待核验候选 = 145 管理目录；另有 10 个 API/语义/移动端研究项在 50 个原始候选中明确排除，不计入 145。正式目录按类型为 reverse 45、keyword 54、design 6；40 个待核验项为 reverse 9、keyword 11、design 20。汇总 145 为 reverse 54、keyword 65、design 26。
+- **稳定 ID**：145 条 capability map 的 engine_id 非空且 145/145 唯一；registry 对 105 正式与 40 候选分别检查 ID 唯一，并拒绝正式/候选 ID 冲突。显示名称重复数为 0。
+- **同 URL/同 Host 审计**：同 Host 不等于重复目录。多地区 Google/Bing/Yandex/Pinterest、关键词/以图搜图、设计子站共用 provider host 属合理多入口；不应按 host 合并。精确重复 entry_url 有 2 组：
+  1. yandex-kz 与 yandex-kz-reverse-images：完全相同的 KZ 反搜 URL，后者明确标记 legacyAliasOf: yandex-kz；JingSouUploadRules.canonicalEngineId 已归并至 yandex-kz。这是唯一确认的历史兼容别名，管理排序/UI 不应把它当第二个独立地域引擎重复呈现；保留旧 ID 供历史任务、收藏与兼容调用解析。
+  2. yandex-ge 与 yandex-ge-images：同一 Yandex Georgia 首页的手动入口，但类别分别为 reverse / keyword，两个都是 assist 手动交接、没有自动 query/upload 模板；这是两种用户任务入口，不是同一 URL 查询协议的重复项。应保留独立 type identity，后续统一管理中心按类型区分。
+- **待核验隔离**：40 个候选全部 pending-review、disabled、non-executable、hostVerified=false、collectionVerified=false；没有自动提升正式目录。10 个研究专用项继续排除。
+- **方案 B 结论**：目录层具备按稳定 ID 和类型进行统一管理的基础，但不能合并执行模型。建议先统一 metadata/identity/management UI；保留 reverse 上传执行、keyword query 执行、design/assist 手动交接三套独立 adapter/dispatch contract。排序序列按 type 独立：reverse、keyword、design；地区是同一 type 内的排序维度/标签，不单独建立另一份顺序源。
+- **禁止事项**：分组内不存第二份 engine order；弹窗/图库不存自己的排序副本；排序只更新排序字段，不改 group membership/checked/enabled；pending 40 永远不进入正式 dispatcher，只有经过独立证据核验与明确晋级流程才可变为 formal。
+- **状态**：STATIC_SOURCE_AND_MAP_AUDIT_PASS / ALIAS_REVIEW_REQUIRED_FOR_PRESENTATION / REAL_HOST_VERIFICATION_NOT_CLAIMED。
+
+## 2026-12-31｜ORDER-SAVE-CONCURRENT-STATE-FENCE
+
+- 统一首选镜像时一并补充并发状态保护：引擎排序写入检查持久化品牌顺序是否仍等于当前页面快照；品牌排序写入同时核验引擎顺序与品牌顺序。发现另一页面已更新时拒绝覆盖，提示重新操作。排序和首选镜像写入后进行 storage readback。
+- 复核：ReverseBrand 模型没有 same() API，读回比较使用规范化数组的 JSON 精确比较，避免调用不存在的方法；不改变模型契约。
+- 状态：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜PREFERRED-ENGINE-DERIVED-FROM-UNIQUE-ORDER
+
+- **问题**：preferredReverseEngines 曾作为独立存储字段；用户通过主排序管理器调整品牌内地区顺序时，该字段可能保留旧值，造成品牌首位与“常用地区引擎”显示不一致。
+- **统一规则**：品牌内排序第一位（排除待核验候选与 legacy alias 后的首个可用引擎）是该品牌首选引擎。preferredReverseEngines 仅保留为兼容镜像；保存排序、品牌顺序、显式选择首选、导入/恢复及跨页 storage change 时均从 reverseEngineOrder + reverseBrandOrder 派生并回读校验。首选下拉选项也按全局顺序排列。
+- **状态保护**：普通排序只更新顺序与首选镜像，不改 enabled.reverse；用户明确在首选下拉选择引擎时，沿用现有显式操作行为（移动到该品牌首位并启用所选项）。默认安装的各品牌首位与默认启用列表保持一致。
+- **回归**：覆盖首选镜像派生、品牌顺序调整、导入/恢复同步、跨页存储变化、排序不改变启用状态，以及新装默认四品牌首位均启用。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_UI_NOT_RUN。
+
+## 2026-12-31｜GROUP-ORDER-TEST-USES-STABLE-CATALOG
+
+- 回归夹具复核：popup group helper 必须从稳定的内置 catalog + state.customEngines + builtin assignment 推导隐式组顺序；显示中的 engines 列表可按筛选/品牌排序变化，不应作为补齐组顺序的来源。已调整夹具：反转当前显示行顺序，但将 custom groupPath 放入 state.customEngines，验证弹窗仍按 canonical group order 展示。
+- 不改生产算法；修正测试输入以模拟真实数据通道。状态：TEST_FIXTURE_ALIGNED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜BULK-SORT-FOUR-ACTION-REGRESSION
+
+- 增加四个批量排序动作的独立回归：置顶/置底调用 moveSelectedWithinBrands；上移/下移调用 shiftSelectedWithinBrands；多品牌选中时各自在本品牌边界内移动，不跨品牌、不改启用状态。
+- 测试同时核对 UI action 分派，防止按钮仍显示但没有接入对应排序模型。当前为自动化模型与分派合同；真实 Windows Chrome 鼠标拖动/多选操作仍需宿主验收。
+- 状态：TEST_ADDED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜REVERSE-ORDER-INTERACTION-AND-GROUP-ORDER-UNIFICATION
+
+- **范围**：设置「以图搜图网站排序与显示管理」为引擎排序唯一事实源；品牌顺序、品牌内引擎/地区顺序继续通过 reverseBrandOrder + reverseEngineOrder 统一组合，弹窗和图库只消费该顺序。关键词网站分组顺序是独立对象，沿用 keywordGroups 数组作为唯一组顺序；分组成员不另存一份引擎排序，组内引擎按全局引擎顺序派生。
+- **缺陷定位**：设置排序支持跨品牌多选批量按钮，但拖动路径只允许同品牌目标。旧 dragstart 在选择集包含其他品牌时会清空整组选择，导致用户看到多选后拖动时其他已选项被静默取消；原界面提示未说明此限制。此处不把跨品牌引擎任意交错写入单一品牌优先模型。
+- **整改**：拖动已选引擎时只形成当前品牌的拖动子集，其他品牌的已选项保留；拖到其他品牌时明确提示应在品牌管理区调整品牌顺序。批量置顶/上移/下移/置底仍按每个品牌内部独立处理。引擎顺序写入后增加 storage readback 验证，失败时明确报告，不显示成功状态。
+- **分组契约**：keywordGroups 数组保留自定义分组声明顺序；弹窗先按该数组建组，再按全局引擎排序将网站分配进组。分组只管理成员归属，不产生独立引擎顺序。组内成员排序随统一引擎排序更新。
+- **回归**：扩展 tests/main-v4-reverse-engine-order-sync.cjs，覆盖组顺序来源、组内排序派生、同品牌多选拖动块顺序、跨品牌批量置顶、跨品牌选择保留与排序存储回读合同。PR #117 既有 KZ/弹窗/图库合同保持。
+- **验收边界**：源码与测试更新后须重新执行精确 HEAD 的 Workflow Syntax、Main V4 CJS/Chromium/DOM、Download Evidence 及 Guard。Windows Chrome 原生拖动手势和真实设置页多选交互仍须宿主验收；离线测试不得替代。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / WINDOWS_CHROME_INTERACTION_NOT_RUN。
+
+## 2026-12-31｜KEYWORD-GROUP-ORDER-SOURCE-UNIFICATION
+
+- **发现**：keywordGroups 只显式记录用户创建的分组；历史内置网站归属与自定义网站 groupPath 还可能只存在 keywordBuiltinGroups / customEngines。设置页按 catalog 原始顺序补出隐式组，弹窗按当前引擎列表补出，图库按当前过滤/品牌排序后的 visibleRows 补出，隐式分组顺序可能在页面间漂移。
+- **统一规则**：新增 keyword-group-order.js。所有页面先保留 keywordGroups 中显式声明的顺序，再按稳定 ENGINE_CATALOG + customEngines 原始目录顺序补齐历史/隐式 groupPath；不得按当前筛选、品牌排序、启用状态或分组成员遍历顺序生成组序。组内成员仍按全局引擎顺序排列。
+- **接入范围**：options.html、group-management.html、popup.html、gallery.html 均加载同一 helper；options.js、popup.js、gallery.js 使用同一 normalize。没有新增第二份 group order 存储键；现有 keywordGroups 仍是显式分组顺序的持久化来源。
+- **保护**：不改变分组成员归属、启用状态、搜索模式、反向搜图两组分类、图库布局、任务派发与历史数据；空分组仍保留，未分组不作为可排序用户组。
+- **回归**：覆盖历史隐式分组补齐、稳定目录顺序、视图顺序变化不影响组序、弹窗/设置/图库共同使用 helper。
+- **按钮盘点纠正**：六个关键词/以图搜图模板候选按钮并非失联；options.js 通过 kind/prefix 动态拼接 ID 并绑定 inferOpenedWebsites/saveInferredSites，且标签读取权限已在 manifest 配置。初次只按字面 ID 搜索是误报；新增回归锁定动态绑定，不做多余运行时改动。
+- **状态**：SOURCE_PATCH_COMMITTED / REGRESSION_ADDED / EXACT_HEAD_CI_PENDING / HOST_UI_NOT_RUN。
+
+## 2026-12-31｜REVERSE-ORDER-TEST-FIXTURE-MODEL-BOUNDARY
+
+- 静态复核发现新增拖动回归将 moveSelected 调用在 JingSouReverseBrand 上；该 API 实际属于 JingSouReverseOrder（reverse-engine-order.js），而品牌级 moveSelectedWithinBrands 属于 JingSouReverseBrand。已将测试夹具分别绑定到正确模型，不改生产排序算法、不放宽断言。
+- 状态：TEST_FIXTURE_CORRECTED / EXACT_HEAD_CI_PENDING。
+
+## 2026-12-31｜POPUP-GALLERY-ORDER-SYNC-AND-YANDEX-KZ-UPLOAD-ENTRY（集中整改中）
+- 用户范围：弹窗「以图搜图 → 搜索引擎图标」只显示「外网搜索」「其他图像引擎」；图库恢复上一稿默认横向品牌统一栏。弹窗、图库与设置「以图搜图网站排序与显示管理」共享同一排序：品牌顺序优先，品牌内单个引擎/地区位置按 reverseEngineOrder；不各自维护排序、不改变启用/隐藏状态。
+- 排序源码核对：options.js 的 saveReverseOrder/saveBrandState 持久化 reverseEngineOrder、reverseBrandOrder；popup.js 的 engineListForCurrentTab() 使用 JingSouReverseBrand.flatten，并监听两个 storage key 后 renderEngines；gallery.js 的 renderSourceConsole() 读取相同两个 key、同样调用 flatten，storage change 后重新渲染；gallery.html 默认 unified 模式，unifiedBrands() 保留已排序 rows，不二次排序。无需改三处生产排序逻辑；跨界面测试验证品牌顺序、品牌内单引擎位置调整、live storage refresh 和上一稿图库布局。
+- 弹窗分组：PR #117 已将反向搜图弹窗归并为「外网搜索」「其他图像引擎」，并保持 engineListForCurrentTab() 已生成的品牌/地区顺序；原关键词网站分组不变。CI 发现旧 104-engine-catalog-parity 仍断言按品牌拆组，现更新为两组行为契约，不放宽测试。
+- Yandex KZ 用户证据与根因：用户提供 /images/ 官方 DOM：入口 button.HeaderDesktopActions-CbirButton[aria-label="Поиск по картинке"][aria-haspopup="dialog"]，上传面板 .CbirPanel-FileControls。旧 kzSurface 在面板状态确认前把预挂载 CbirCore-FileInput 当作 input-ready，导致面板关闭时绕过入口按钮；扫描器又不能返回精确 HeaderDesktopActions 按钮。可能造成重搜不打开面板或在错误面板上下文中交接文件。
+- Yandex KZ 实施：面板关闭时忽略预挂载 input，只识别精确 HeaderDesktopActions 对话框按钮；面板打开后才接受精确 CbirCore/legacy 文件输入；异步面板/输入挂载继续由原 KZ runtime 有界等待，按钮点击最多一次。面板重复、按钮重复、泛化输入、主页/其他路线 fail-closed。
+- 首轮失败保留：HEAD a5fcea90fe78675cbe71c930be6e619e5a453ee2 的 Main V4 Guard 因重复授权 path 失败；CJS 差分 393/395，失败为旧分组断言 104-engine-catalog-parity.cjs 和旧 KZ 预挂载 input 断言 yandex-kz-visual-entry.cjs。Download Evidence 同样记录 KZ 旧夹具失败。HEAD 7ed3a85d99cc80d98c3b55c471145644f7cff18f 修正 KZ 面板检测与 CJS 旧测试契约；CI 进一步发现离线 Chromium Python DOM 夹具仍假设 /images/ 预挂载 input 可直接上传，现已改为精确 Header 按钮打开、可见 CbirPanel 后再交接，并补上异步面板挂载与一次点击回归。104 分组断言及 Guard 唯一授权 path 已修订；Guard 自检又发现历史授权条目重复引用旧 engine-registry 测试 Blob，已将所有 test_blob 与测试数组引用统一到当前分支 Blob，首轮失败记录保留，最新提交需完整重跑；HEAD 1e1fa8b 的 Download Evidence Chromium job 暴露 Python 夹具中 panel_with_input 插入缩进错误（line 36），已将其移至 KZ panel/hidden input 定义后，属于测试脚本语法问题，不是运行时测试结论。
+- 保护范围：不改图库布局/搜索派发/任务身份/存储键；不改 Yandex TR、Google、Bing、Pinterest、关键词分组、上传确认与结果采集逻辑；FILE_SET 仍不等于网站已接受图片或结果采集成功。
+- 验收边界：新增 KZ 面板开/关、预挂载 input、异步加载、aria-expanded、防重复点击和重复/泛化输入反例；新增设置→弹窗→图库同源排序回归。最新 HEAD CI 待重跑；Windows Chrome/Yandex 实站 HOST_ACCEPTANCE 仍 NOT_RUN。
+- Skill 预检：Software Development Audit Skill V1.13.2，main commit 3fabb95023430edaa2803cde402f1ed9df1ea0b3；ANTI-START-21/26、ANTI-FAIL-20/21/22/23/24/25 按适用范围执行；NEW_ANTI_PATTERN=NONE。
+- 自动化验收结果（精确 HEAD 81ac6491911b5ac0d131f541169946c8a268304f）：Workflow syntax PASS；Main V4 initial integration admission PASS；Download evidence consistency regression PASS；CJS differential 无缺失/失败项；Python DOM、Yandex KZ entry/panel async fixture、Native Chromium file identity、两处设置统一引擎管理、图库 popup/worker smoke 均 PASS。以上均为离线/自动化证据，不等于 Yandex 实站或 Windows 原生文件选择器验收。
+- 当前状态：SOURCE_PATCH_READY / AUTOMATED_CI_PASS / HOST_ACCEPTANCE_NOT_RUN；Manifest 4.0.0.28。
 ## 2026-12-31｜GOOGLE-LENS-ROUTE-CONFLICT-NEGATIVE（路由冲突回归整改）
 - **发现**：用户提供的真实 URL 使用 `udm=26`、`lns_surface=26) 与唯一 `vsrid`。检查发现旧谓词在 `lns_surface` 存在时，即使 `udm=images` 冲突仍可能通过 Google Lens 路由识别。
 - **源码修复**：`search-result-readiness.js` 现在对 `udm` 和 `lns_surface` 分别执行 allowlist：`udm` 缺省或为 `lens_u/26`，`lns_surface` 缺省或为 `26`；还须具备 Lens 证据标记。重复关键参数仍 fail-closed。上传、文件交接、用户确认及结果采集运行时不变。

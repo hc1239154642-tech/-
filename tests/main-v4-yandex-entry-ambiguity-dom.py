@@ -51,6 +51,7 @@ with sync_playwright() as p:
  <svg class="image-search__loader"></svg></div>'''
  panel='<div class="CbirPanel-FileControls"><button class="CbirPanel-FileControlsButton Button_view_action">选择文件</button><button class="ImagePasteButton CbirPanel-FileControlsButton">粘贴</button></div>'
  hidden='<input class="CbirCore-FileInput" type="file" accept="image/*" hidden>'
+ panel_with_input=panel.replace('</div>',hidden+'</div>')
  page.route('https://yandex.kz/**',lambda route:route.fulfill(status=200,content_type='text/html',body='<html><body></body></html>'))
  # Homepage camera is not an upload entry; the plugin must ignore it entirely.
  page.goto('https://yandex.kz/?source=tabbar');page.set_content(modern_home);page.add_script_tag(content=source)
@@ -67,27 +68,27 @@ with sync_playwright() as p:
  # Homepage engine cannot be reused on the Images path.
  page.goto('https://yandex.kz/images/');page.set_content(modern_home);page.add_script_tag(content=source)
  actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz').status")
- ok=actual=='not-found'
- print('PASS' if ok else 'FAIL','KZ homepage route fence',actual,flush=True)
+ ok=actual=='button-ready'
+ print('PASS' if ok else 'FAIL','KZ Images closed panel uses exact header dialog entry',actual,flush=True)
  if not ok:failed.append('KZ homepage route fence')
  # Exact CbirCore input belongs to the separate Images engine.
- page.set_content(hidden);page.add_script_tag(content=source)
+ page.set_content(panel_with_input);page.add_script_tag(content=source)
  actual=page.evaluate("()=>({status:JingSouVisualEntry.scan('yandex-kz-reverse-images').status,reason:JingSouVisualEntry.open('yandex-kz-reverse-images').reason})")
  ok=actual=={'status':'input-ready','reason':'KZ_RUNTIME_OWNS_ENTRY'}
  print('PASS' if ok else 'FAIL','KZ Images exact CbirCore selector',actual,flush=True)
  if not ok:failed.append('KZ Images observed selector')
  # Historical label/input relation remains an exact Images-page fallback.
- page.set_content(legacy_kz);page.add_script_tag(content=source)
+ page.set_content(panel+legacy_kz);page.add_script_tag(content=source)
  actual=page.evaluate('''()=>{const h=JingSouVisualEntry.scan('yandex-kz-reverse-images');return {status:h.status,id:h.input?.id,trigger:h.trigger?.getAttribute('data-testid'),selector:JingSouVisualEntry.referenceMetadata().siteEntry['yandex-kz-reverse-images']}}''')
  ok=actual['status']=='input-ready' and actual['id']=='image-search' and actual['trigger']=='image-search.choose' and "label[for='image-search']" in actual['selector']
  print('PASS' if ok else 'FAIL','KZ Images legacy selector identity',actual,flush=True)
  if not ok:failed.append('KZ Images legacy selector')
  # A label without its exact input is never accepted.
- page.set_content(legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
+ page.set_content(panel+legacy_kz.replace('<input type="file" id="image-search" class="image-search__picker" accept="image/*">',''))
  page.add_script_tag(content=source)
  actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz-reverse-images').status")
- ok=actual=='not-found'
- print('PASS' if ok else 'FAIL','KZ Images label-only markup fails closed',actual,flush=True)
+ ok=actual=='panel-open'
+ print('PASS' if ok else 'FAIL','KZ Images label-only markup waits for exact input',actual,flush=True)
  if not ok:failed.append('KZ Images label-only')
  # Playwright FileChooser is browser automation only, not a Windows OS picker.
  page.set_content(legacy_kz);page.add_script_tag(content=source)
@@ -101,7 +102,7 @@ with sync_playwright() as p:
  print('PASS' if ok else 'FAIL','KZ Images Playwright FileChooser (BROWSER AUTOMATION ONLY)',actual,flush=True)
  if not ok:failed.append('KZ Images browser chooser fixture')
  # Duplicate Images inputs fail closed.
- page.set_content(hidden+hidden);page.add_script_tag(content=source)
+ page.set_content(panel+hidden+hidden);page.add_script_tag(content=source)
  actual=page.evaluate("()=>JingSouVisualEntry.scan('yandex-kz-reverse-images').status")
  ok=actual=='ambiguous'
  print('PASS' if ok else 'FAIL','KZ Images duplicate exact inputs',actual,flush=True)
@@ -110,7 +111,7 @@ with sync_playwright() as p:
  root=Path(__file__).resolve().parents[1]
  data='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg=='
  selector='input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker'
- page.goto('https://yandex.kz/images/');page.set_content(hidden+panel)
+ page.goto('https://yandex.kz/images/');page.set_content(panel_with_input)
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
  page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
@@ -119,7 +120,7 @@ with sync_playwright() as p:
  print('PASS' if ok else 'FAIL','KZ Images exact file handoff (FILE_SET only)',actual,flush=True)
  if not ok:failed.append('KZ Images exact runtime handoff')
  # Legacy selector fallback stays inside Images and avoids label clicks.
- page.goto('https://yandex.kz/images/');page.set_content(legacy_kz)
+ page.goto('https://yandex.kz/images/');page.set_content(panel+legacy_kz)
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
  page.evaluate('()=>{window.clicks=0;window.changes=0;document.addEventListener("click",()=>clicks++);document.addEventListener("change",()=>changes++)}')
@@ -129,10 +130,10 @@ with sync_playwright() as p:
  if not ok:failed.append('KZ Images legacy runtime handoff')
  # Exercise the real KZ scanner and upload runtime while the exact CBIR control is mounted asynchronously.
  page.goto('https://yandex.kz/images/')
- page.set_content('<button aria-label="Search by image">Camera</button><div id="kz-async-mount"></div>')
+ page.set_content(modern_home+'<div id="kz-async-mount"></div>')
  for f in ('adapters/upload-rules.js','adapters/visual-entry.js','adapters/upload-confirmation.js','adapters/upload-runtime.js'):
   page.add_script_tag(content=(root/f).read_text(encoding='utf-8'))
- page.evaluate("""() => {
+ page.evaluate("""(panelHtml) => {
   window.__kzObserver = {created:0,callbacks:0,disconnects:0,active:0};
   const NativeObserver = window.MutationObserver;
   window.MutationObserver = class extends NativeObserver {
@@ -158,18 +159,19 @@ with sync_playwright() as p:
   window.__kzChanges = 0;
   document.addEventListener('click', () => window.__kzClicks++);
   document.addEventListener('change', () => window.__kzChanges++);
- }""")
+  const entry=document.querySelector('.HeaderDesktopActions-CbirButton');
+  entry.addEventListener('click',()=>{
+   entry.setAttribute('aria-expanded','true');
+   setTimeout(()=>document.querySelector('#kz-async-mount').insertAdjacentHTML('beforeend',panelHtml),60);
+  });
+ }""",panel_with_input)
  page.evaluate("""data => {
   window.__kzAsyncUpload = JingSouUploadRuntime.start({
    engineId:'yandex-kz', origin:location.origin, entryUrl:location.href, dataUrl:data
   });
  }""",data)
  page.wait_for_function("window.__kzObserver.created > 0",timeout=5000)
- page.evaluate("""() => {
-  document.querySelector('#kz-async-mount').insertAdjacentHTML(
-   'beforeend','<input class="CbirCore-FileInput" type="file" accept="image/*">'
-  );
- }""")
+ page.wait_for_function("document.querySelector('#kz-async-mount .CbirPanel-FileControls input.CbirCore-FileInput')",timeout=5000)
  actual=page.evaluate("""async () => {
   const uploaded = await window.__kzAsyncUpload;
   const input = document.querySelector('input.CbirCore-FileInput[type=file]');
@@ -183,7 +185,7 @@ with sync_playwright() as p:
  obs=actual.get('observer',{})
  ok=(actual.get('host')=='yandex.kz' and actual.get('path')=='/images/' and
      actual.get('uploaded') is True and actual.get('phase')=='FILE_SET' and
-     actual.get('clicks')==0 and actual.get('changes')==1 and actual.get('files')==1 and
+     actual.get('clicks')==1 and actual.get('changes')==1 and actual.get('files')==1 and
      obs.get('created',0)>=1 and obs.get('callbacks',0)>=1 and
      obs.get('disconnects')==obs.get('created') and obs.get('active')==0)
  print('PASS' if ok else 'FAIL','KZ delayed exact input on real regional DOM/runtime',actual,flush=True)

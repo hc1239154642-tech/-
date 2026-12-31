@@ -9,11 +9,35 @@ def ck(ok,label):
  n+=1;print('PASS',n,label,flush=True)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('JINGSOU_CHROMIUM') or None,args=['--no-sandbox']);g=b.new_page();g.route('**/*',lambda r:r.abort());errors=[];g.on('pageerror',lambda e:errors.append(str(e)));g.set_content(markup)
- for f in ['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','group-settings-transfer.js']:g.add_script_tag(content=(root/f).read_text())
- g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false,customEngines=[],keywordGroups=[],keywordBuiltinGroups={};const builtinManageSelected=new Set();let stored=[],writes=0,fail=false,allow=true,openedUrls=[],manualHandoffCalls=[];window.confirm=()=>allow;window.chrome={runtime:{sendMessage:async m=>{manualHandoffCalls.push(m);return {ok:true,status:'OFFICIAL_PAGE_OPENED',tabId:99}}},tabs:{create:async o=>{openedUrls.push(o.url);return {id:openedUrls.length}}},storage:{local:{get:async()=>({hiddenEngineKeys:[...stored]}),set:async o=>{if(fail)throw Error('storage failed');stored=[...o.hiddenEngineKeys];writes++}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}'''+s[s.index('function availableKeywordGroups(){'):s.index('async function moveKeywordEngine(')]+s[s.index('function builtinManagementCatalog(){'):s.index('function filteredReverseEngines(){')]+'\nbindBuiltinManager();renderBuiltinManager();')
+ for f in ['engines.js','research/v4-visual-lab/catalog.js','research/v4-visual-lab/expansion.js','visual-v4/candidates.js','engine-registry.js','reverse-brand-order.js','keyword-group-order.js','group-settings-transfer.js']:g.add_script_tag(content=(root/f).read_text())
+ g.add_script_tag(content=s[s.index('function isCustomEngineRecord('):s.index('function customEngineDisplayRows(')])
+ g.add_script_tag(content='''const $=s=>document.querySelector(s);let hiddenEngineKeys=[],builtinManageBusy=false,customEngines=[],keywordGroups=[],keywordBuiltinGroups={};const builtinManageSelected=new Set();let stored=[],storedGroups=[],storedAssignments={},writes=0,fail=false,allow=true,openedUrls=[],manualHandoffCalls=[];window.confirm=()=>allow;window.chrome={runtime:{sendMessage:async m=>{manualHandoffCalls.push(m);return {ok:true,status:'OFFICIAL_PAGE_OPENED',tabId:99}}},tabs:{create:async o=>{openedUrls.push(o.url);return {id:openedUrls.length}}},storage:{local:{get:async()=>({hiddenEngineKeys:[...stored],customEngines:[],keywordGroups:[...storedGroups],keywordBuiltinGroups:{...storedAssignments}}),set:async o=>{if(fail)throw Error('storage failed');if(o.hiddenEngineKeys)stored=[...o.hiddenEngineKeys];if(o.keywordGroups)storedGroups=[...o.keywordGroups];if(o.keywordBuiltinGroups)storedAssignments={...o.keywordBuiltinGroups};writes++}}}};Object.defineProperty(navigator,'locks',{value:{request:async(n,f)=>f()}});function makeSiteIcon(){return document.createElement('span')}function renderReverseOrder(){}function renderSitePalette(){}function render(){}'''+s[s.index('function groupPathName('):s.index('// Local icons only')]+s[s.index('function managedSiteCards('):s.index('function renderSitePalette(')]+s[s.index('function builtinManagementCatalog(){'):s.index('function filteredReverseEngines(){')]+'\nbindBuiltinManager();renderBuiltinManager();')
  g.locator('#builtinEngineManager summary').click();row=lambda id:g.locator('#builtinManageList [data-engine-id="'+id+'"]')
  ck(g.locator('#builtinManageList > div').count()==145,'145 unique formal and pending entries visible')
  ck(g.evaluate('JingSouEngineRegistry.summary.formal===105 && JingSouEngineRegistry.summary.pending===40 && JingSouEngineRegistry.summary.researchOnly===10'),'registry separates 105 formal, 40 pending and 10 research-only')
+ ck('siteCandidateList({includePending:true})' in s and '待核验候选（仅分组管理）' in s,'group folders are wired to the pending-inclusive list and visibly distinguish candidates')
+ g.evaluate("keywordGroups=['待核验分组'];storedGroups=['待核验分组'];keywordBuiltinGroups={}");
+ ck(g.evaluate("siteCandidateList().filter(x=>x.registryStatus==='pending-review').length===0"),'ordinary site palette excludes review-only candidates');
+ ck(g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').length===40"),'group-management list includes all 40 pending candidates');
+ ck(g.evaluate("siteCandidateList({includePending:true}).filter(x=>x._pendingReview).every(x=>x._members.length===1)"),'pending candidates remain distinct from formal site cards');
+ ck(g.evaluate("siteCandidateList({includePending:true}).some(x=>x.id==='v4-copyseeker'&&x.groupPath==='')"),'unassigned pending candidate starts in ungrouped without becoming enabled');
+ g.locator('#builtinManageSearch').fill('v4-copyseeker');
+ row('v4-copyseeker').locator('select[aria-label^="为"]').select_option('待核验分组');
+ row('v4-copyseeker').get_by_role('button',name='移动分组').click();
+ g.wait_for_function("storedAssignments['v4-copyseeker']==='待核验分组'");
+ ck(g.evaluate("keywordBuiltinGroups['v4-copyseeker']==='待核验分组' && siteCandidateList({includePending:true}).find(x=>x.id==='v4-copyseeker').groupPath==='待核验分组'"),'pending candidate group assignment is reflected in shared group model');
+ g.locator('#builtinManageSearch').fill('')
+ pending_ids=g.evaluate('JingSouEngineRegistry.pendingCandidates.map(x=>x.id)')
+ manager_pending_ids=g.locator('#builtinManageList > div[data-registry-status="pending-review"]').evaluate_all('(rows)=>rows.map(row=>row.dataset.engineId)')
+ group_pending_ids=g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').map(x=>x.id)")
+ ck(manager_pending_ids==pending_ids==group_pending_ids,'all 40 review-only candidates preserve the same registry order in the management list and group-member source')
+ g.evaluate("(async()=>{for(const candidate of JingSouEngineRegistry.pendingCandidates)await moveBuiltinKeywordEngine(candidate.id,'待核验分组')})()")
+ ck(g.evaluate("JingSouEngineRegistry.pendingCandidates.every(x=>keywordBuiltinGroups[x.id]==='待核验分组')"),'all 40 pending candidates can be assigned to one user-created group without enabling them')
+ ck(g.evaluate("siteCandidateList({includePending:true}).filter(x=>x.registryStatus==='pending-review').map(x=>x.id).join('|')===JingSouEngineRegistry.pendingCandidates.map(x=>x.id).join('|')"),'group assignment does not create or mutate a second per-group candidate ordering')
+
+ ck(g.evaluate("!ENGINE_CATALOG.some(x=>x.id==='v4-copyseeker') && JingSouEngineRegistry.pendingCandidates.find(x=>x.id==='v4-copyseeker').executable===false"),'group assignment does not register or enable pending candidate');
+ g.locator('#builtinManageSearch').fill('');
+
  formal_ids=g.evaluate('JingSouEngineRegistry.formalCatalog.map(x=>x.id)')
  rule_ids=[row['id'] for row in csv.DictReader((root/'docs/EF-G-104-engine-rule-matrix.csv').open(encoding='utf-8-sig',newline=''))]
  current_rule_ids=[row['id'] for row in csv.DictReader((root/'docs/EF-G-105-engine-rule-matrix.csv').open(encoding='utf-8-sig',newline=''))]

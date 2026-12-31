@@ -165,8 +165,9 @@ A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverse
 A.match(popupSource,/filter\(engine=>engine\.category==="reverse"\)/);
 A.match(popupSource,/state\.reverseBrandOrder/);
 A.match(popupSource,/if\(state\.tab==="reverse"\)/,
- 'reverse-image search must render brand sections rather than keyword folders');
-A.match(popupSource,/groups\.set\(labels\[brand\]\|\|brand,items\)/);
+ 'reverse-image search must render the two engine categories rather than keyword folders');
+A.match(popupSource,/groups\.set\("外网搜索",external\)/);
+A.match(popupSource,/groups\.set\("其他图像引擎",other\)/);
 const brandModel=require('../reverse-brand-order.js');
 const sampleEngines=[
  {id:'google-lens',category:'reverse'},{id:'google-lens-jp',category:'reverse'},
@@ -179,9 +180,13 @@ const popupGroupsSource=popupSource.slice(popupSource.indexOf('function popupMan
 const popupGroupsFactory=new Function('state','globalThis','jingsouManagedSiteGroup',popupGroupsSource+';return popupManagedGroups;');
 const popupGroups=popupGroupsFactory({tab:'reverse',reverseBrandOrder:['bing','google','yandex','pinterest']},
  {JingSouReverseBrand:brandModel},()=>{throw Error('keyword grouping must not run in reverse-image mode');});
-const renderedBrandGroups=popupGroups(sampleEngines,[],{},[]);
-A.deepEqual(Array.from(renderedBrandGroups.keys()),['Bing','Google','Yandex','Pinterest','其他图像引擎']);
-A.deepEqual(renderedBrandGroups.get('Yandex').map(x=>x.id),['yandex','yandex-kz','yandex-tr']);
+const orderedSampleIds=brandModel.flatten(sampleEngines,sampleEngines.map(x=>x.id),['bing','google','yandex','pinterest']);
+const orderedSampleEngines=orderedSampleIds.map(id=>sampleEngines.find(x=>x.id===id));
+const renderedBrandGroups=popupGroups(orderedSampleEngines,[],{},[]);
+A.deepEqual(Array.from(renderedBrandGroups.keys()),['外网搜索','其他图像引擎']);
+A.deepEqual(renderedBrandGroups.get('外网搜索').map(x=>x.id),
+ ['bing-visual','bing-visual-us','google-lens','google-lens-jp','yandex','yandex-kz','yandex-tr','pinterest-lens','pinterest-lens-us']);
+A.deepEqual(renderedBrandGroups.get('其他图像引擎').map(x=>x.id),['tineye']);
 A.equal(brandModel.brandOf('yandex-kz'),'yandex');
 const keywordSorted=brandModel.arrangeKeywordEngines([
  {id:'yandex-tr-images'},{id:'google-images'},{id:'bing-images'},{id:'pinterest'},

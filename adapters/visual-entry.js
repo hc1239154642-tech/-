@@ -179,7 +179,7 @@
   if(input.files?.length)return {status:"busy"};
   return {status:"input-ready",input};
  };
- const yandexPanelInput=(root)=>{
+ const yandexPanelInput=(root,{exactOnly=false}={})=>{
   const loc=root.location||globalThis.location;
   if(!loc||loc.protocol!=="https:"||!/^(?:www\.)?(?:yandex\.com|yandex\.ru|ya\.ru|yandex\.com\.tr|yandex\.kz|yandex\.by|yandex\.uz|yandex\.az|yandex\.md|yandex\.com\.am|yandex\.com\.ge)$/i.test(loc.hostname)||
     !/^(?:\/|\/images(?:\/|$)|\/gorsel(?:\/|$))/i.test(loc.pathname))return {status:"not-found"};
@@ -196,7 +196,10 @@
   const eligible=files.items.filter(node=>{
    const details=evidence(node)+" "+context(node),accept=String(node.getAttribute?.("accept")||node.accept||"").toLowerCase();
    const cbir=/CbirPanel-FileControls|CbirCore-FileInput/i.test(details);
-   return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&(cbir||accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)/i.test(accept));
+   const exact=!!(node.matches?.("input.CbirCore-FileInput[type=file]")||
+    node.matches?.("input[type=file]#image-search.image-search__picker"));
+   return safeFileInput(node,{allowFile:true})&&!isNegativeEvidence(details)&&
+    (exactOnly?exact:(cbir||accept.includes("image/")||/\.(?:jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)/i.test(accept)));
   });
   const scoped=eligible.filter(node=>/CbirPanel-FileControls|CbirCore-FileInput/i.test(context(node)));
   const candidates=scoped.length?scoped:eligible;
@@ -666,58 +669,61 @@ function exactHostInput(type,root){
    const images=engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images";
    if(!images||!loc||loc.protocol!=="https:"||loc.hostname!=="yandex.kz"||loc.username||loc.password||loc.port)return {status:"unsupported"};
    const routeOk=/^\/images(?:\/search)?\/?$/i.test(loc?.pathname||"");
-   // Yandex KZ reverse-image upload is supported only on its Images surface;
-   // the homepage camera is retired and must never be clicked or treated as upload-ready.
    if(!routeOk)return {status:"unsupported",metrics:{probeStrategy:"kz-images-route-only",route:loc?.pathname||""}};
-   // Yandex KZ Images has two observed, provider-owned file-input
-   // identities. Check those exact controls before traversing a potentially
-   // very large recommendation DOM; generic scan truncation is not evidence
-   // that an exact, unique input is absent.
-   const exactSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
-   let direct=[];
-   try{direct=[...new Set(root.querySelectorAll(exactSelector)||[])];}
-   catch{return {status:"unsupported",metrics:{probeStrategy:"kz-exact-direct",probeComplete:false}};}
-   const observedDirect=direct.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
-   const legacyDirect=direct.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
-   const exactDirect=[...new Set([...observedDirect,...legacyDirect])];
-   if(exactDirect.length>1)return {status:"ambiguous",metrics:{fileInputs:exactDirect.length,eligibleInputs:exactDirect.length,rankedInputs:exactDirect.length,entryControls:0,probeStrategy:"kz-exact-direct"}};
-   if(exactDirect.length===1){
-    const input=exactDirect[0],metrics={fileInputs:1,eligibleInputs:1,rankedInputs:1,entryControls:0,selectorEvidence:{observed:observedDirect.length,legacy:legacyDirect.length},probeStrategy:"kz-exact-direct"};
-    if(input.disabled){
-     if(!safeFileInput(input,{allowFile:true,allowDisabled:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
-     return {status:"loading",metrics:{...metrics,controlReadiness:"native-disabled"}};
+
+   // A mounted exact input is not proof that the upload dialog is open. Yandex
+   // can keep the CBIR input mounted while the FileControls panel is closed.
+   // Gate every file handoff on the visible provider panel first.
+   let panelNodes=[];
+   try{panelNodes=[...new Set(root.querySelectorAll(".CbirPanel-FileControls")||[])];}
+   catch{return {status:"unsupported",metrics:{probeStrategy:"kz-panel-gate",probeComplete:false}};}
+   const visiblePanels=panelNodes.filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]"));
+   if(visiblePanels.length>1)return {status:"ambiguous",metrics:{fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"kz-panel-gate",panelCount:visiblePanels.length}};
+   if(visiblePanels.length){
+    const exactSelector="input.CbirCore-FileInput[type=file],input[type=file]#image-search.image-search__picker";
+    let direct=[];
+    try{direct=[...new Set(root.querySelectorAll(exactSelector)||[])];}
+    catch{return {status:"unsupported",metrics:{probeStrategy:"kz-exact-panel-direct",probeComplete:false,panelCount:visiblePanels.length}};}
+    const observed=direct.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
+    const legacy=direct.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
+    const exact=[...new Set([...observed,...legacy])];
+    const metrics={fileInputs:exact.length,eligibleInputs:exact.length,rankedInputs:exact.length,entryControls:0,
+     selectorEvidence:{observed:observed.length,legacy:legacy.length},probeStrategy:"kz-exact-panel-direct",panelCount:visiblePanels.length};
+    if(exact.length>1)return {status:"ambiguous",metrics};
+    if(exact.length===1){
+     const input=exact[0];
+     if(input.disabled){
+      if(!safeFileInput(input,{allowFile:true,allowDisabled:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+      return {status:"loading",metrics:{...metrics,controlReadiness:"native-disabled"}};
+     }
+     if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
+     let trigger=null;
+     if(input.id==="image-search"){
+      try{trigger=root.querySelector("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||null;}catch{}
+     }
+     return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,...(trigger?{trigger}:{}),metrics};
     }
-    if(!safeFileInput(input,{allowFile:true})||input.closest?.("[inert]"))return {status:"unsafe",metrics:{...metrics,eligibleInputs:0,rankedInputs:0}};
-    let labels=[];
-    try{labels=[...new Set(root.querySelectorAll("label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']")||[])];}catch{}
-    const cameraLabels=labels.filter(n=>present(n)&&(n.control===input||n.htmlFor===input.id));
-    metrics.entryControls=cameraLabels.length;
-    return input.files?.length?{status:"busy",metrics}:{status:"input-ready",input,trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
+    // Some builds mount the exact input in an open shadow root. The panel
+    // helper remains bounded and, in exactOnly mode, rejects generic inputs.
+    const deep=yandexPanelInput(root,{exactOnly:true});
+    if(deep.status!=="not-found")return {...deep,metrics:{...deep.metrics,panelCount:visiblePanels.length,probeStrategy:"kz-panel-shadow"}};
+    return {status:"panel-open",metrics:{...metrics,probeStrategy:"kz-panel-await-input"}};
    }
-   const fileProbe=queryDeepSnapshot(root,"input[type='file']");
-    if(!fileProbe.complete)return incompleteProbe(fileProbe,{fileInputs:fileProbe.items.length,eligibleInputs:0,rankedInputs:0,entryControls:0});
-    const raw=[...new Set(fileProbe.items)];
-   const observed=raw.filter(n=>n.matches?.("input.CbirCore-FileInput[type=file]"));
-   const legacy=raw.filter(n=>n.matches?.("input[type=file]#image-search.image-search__picker"));
-   const exact=[...new Set([...observed,...legacy])];
-   const eligible=exact.filter(n=>safeFileInput(n,{allowFile:Boolean(n.files?.length)})&&!n.closest?.("[inert]"));
-   const labelProbe=exact.length===1?queryDeepSnapshot(root,"label[for='image-search'][data-testid='image-search.choose'],label[for='image-search']"):{items:[],complete:true,truncationReasons:[],scopeCount:0};
-    if(!labelProbe.complete)return incompleteProbe(labelProbe,{fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:0});
-    const cameraLabels=exact.length===1?[...new Set(labelProbe.items)]
-     .filter(n=>present(n)&&(n.control===exact[0]||n.htmlFor===exact[0].id)):[];
-   const metrics={fileInputs:raw.length,eligibleInputs:eligible.length,rankedInputs:eligible.length,entryControls:cameraLabels.length,
-     selectorEvidence:{observed:observed.length,legacy:legacy.length}};
-   if(exact.length>1)return {status:"ambiguous",metrics};
-   if(eligible.length===1)return {status:eligible[0].files?.length?"busy":"input-ready",input:eligible[0],trigger:cameraLabels.length===1?cameraLabels[0]:null,metrics};
-   if(exact.length)return {status:"unsafe",metrics};
-   // The exact provider-owned Images input may materialize asynchronously
-   // while page resources initialize. Wait for that identity; never click a
-   // native picker label or generic camera. The root homepage is not accepted.
-   const panelProbe=queryDeepSnapshot(root,".CbirPanel-FileControls");
-    if(!panelProbe.complete)return incompleteProbe(panelProbe,metrics);
-    if(panelProbe.items.some(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]")))return {status:"panel-open",metrics};
-   // The homepage camera is retired. The Images route accepts only its
-   // exact provider-owned file input identities; never click a generic camera.
+
+   // Current official Images-page entry identity supplied by the user.
+   // Click only this exact dialog button; never infer from a generic camera.
+   const buttonSelector='button.HeaderDesktopActions-CbirButton[aria-label="Поиск по картинке"][aria-haspopup="dialog"]';
+   const buttonProbe=queryDeepSnapshot(root,buttonSelector);
+   if(!buttonProbe.complete)return incompleteProbe(buttonProbe,{fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:0,probeStrategy:"kz-header-cbir"});
+   const buttons=[...new Set(buttonProbe.items)].filter(n=>present(n)&&!n.closest?.("[hidden],[inert],[aria-hidden=true]"));
+   const metrics={fileInputs:0,eligibleInputs:0,rankedInputs:0,entryControls:buttons.length,probeStrategy:"kz-header-cbir",panelCount:0};
+   if(buttons.length>1)return {status:"ambiguous",metrics};
+   if(buttons.length===1){
+    const button=buttons[0];
+    return button.getAttribute?.("aria-expanded")==="true"
+     ?{status:"panel-open",metrics}
+     :{status:"button-ready",button,entry:"camera",metrics};
+   }
    return {status:"not-found",metrics};
   }
  // These selectors come from the previous production entry adapters. They
@@ -777,9 +783,7 @@ function exactHostInput(type,root){
   if(engineId==="yandex-kz"||engineId==="yandex-kz-reverse-images"){
     // The canonical surface owns both host and path validation. Do not let
     // this outer dispatcher downgrade an unsupported homepage to not-found.
-    const hit=kzSurface(root,engineId);
-    if(["not-found","panel-open"].includes(hit.status)){const panel=yandexPanelInput(root);if(panel.status!=="not-found")return panel;}
-    return hit;
+    return kzSurface(root,engineId);
   }
   // The Turkish route has one observed CBIR file-input identity. Never rank
   // arbitrary image/attachment inputs as a fallback for this provider.

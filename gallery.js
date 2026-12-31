@@ -992,7 +992,7 @@ async function renderSourceConsole() {
     const visibleRows=rows.filter(e=>matches(e));
     // Keep existing site-group selection and batch dispatch visible below the
     // brand rail. Group contents stay collapsed to avoid duplicate visible tiles.
-    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));
+    const groups=new Map(JingSouKeywordGroupOrder.normalize(settings.keywordGroups,catalog,settings.keywordBuiltinGroups).map(name=>[name,[]]));
     for(const engine of visibleRows){
       const name=jingsouManagedSiteGroup(engine,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';
       if(!groups.has(name))groups.set(name,[]);
@@ -1007,7 +1007,7 @@ async function renderSourceConsole() {
       .map(([name,items],i)=>folder(name,'group:'+name,items,i===0,false)));
     host.replaceChildren(unifiedBrands(visibleRows),groupPanel);
   }else if(mode==='flat')host.replaceChildren(grid(rows.filter(e=>matches(e))));else if(mode==='brand')host.replaceChildren(brands(rows.filter(e=>matches(e)),'brand'));else{
-    const groups=new Map((settings.keywordGroups||[]).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
+    const groups=new Map(JingSouKeywordGroupOrder.normalize(settings.keywordGroups,catalog,settings.keywordBuiltinGroups).map(name=>[name,[]]));for(const e of rows){const name=jingsouManagedSiteGroup(e,settings.keywordBuiltinGroups,ENGINE_CATALOG)||'未分组';if(!groups.has(name))groups.set(name,[]);if(matches(e,name))groups.get(name).push(e);}
     host.replaceChildren(...[...groups].filter(([,es])=>es.length).map(([name,es],i)=>folder(name,'group:'+name,es,i<2||es.some(e=>e.id===state.activeEngineId))));
   }
   const saved=savedGallerySources(state,state.engineCatalog).filter(e=>!query||[e.name,e.id].some(v=>v.toLocaleLowerCase().includes(query)));

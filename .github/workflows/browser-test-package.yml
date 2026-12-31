@@ -67,16 +67,16 @@ jobs:
               with urllib.request.urlopen(request, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-          # PR #116 is the explicitly merged batch whose TEST-ONLY package is
+          # PR #117 is the explicitly merged batch whose TEST-ONLY package is
           # being produced. Never infer a source from an arbitrary branch tip.
-          pr = get("/pulls/116")
+          pr = get("/pulls/117")
           if pr.get("state") != "closed" or not pr.get("merged_at"):
-              raise SystemExit("PACKAGE_BLOCKED: PR #116 is not merged")
+              raise SystemExit("PACKAGE_BLOCKED: PR #117 is not merged")
           merged_sha = pr.get("head", {}).get("sha", "").strip()
           merge_sha = pr.get("merge_commit_sha", "").strip()
           sha = requested or merged_sha
           if sha != merged_sha:
-              raise SystemExit("PACKAGE_BLOCKED: requested source is not the exact merged PR #116 head")
+              raise SystemExit("PACKAGE_BLOCKED: requested source is not the exact merged PR #117 head")
           if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
               raise SystemExit("PACKAGE_BLOCKED: invalid exact source SHA")
 
@@ -91,7 +91,7 @@ jobs:
               # The merged PR must be present in the current mainline history.
               compare = get("/compare/" + merge_sha + "..." + event_sha)
               if compare.get("status") not in ("ahead", "identical"):
-                  raise SystemExit("PACKAGE_BLOCKED: merged PR #116 is not contained in the triggering mainline")
+                  raise SystemExit("PACKAGE_BLOCKED: merged PR #117 is not contained in the triggering mainline")
 
               # Check-run records are the exact commit's authoritative job results.
               # The Actions run-jobs endpoint can return 404 for valid completed
