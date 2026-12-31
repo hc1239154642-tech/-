@@ -584,9 +584,8 @@ function updatePopupEngineCount(){
  const candidates=candidateRows.length||40;
  const pendingCounts=candidateRows.reduce((out,e)=>(out[e.category]=(out[e.category]||0)+1,out),{reverse:0,keyword:0,design:0});
  const formal=Number(registry?.formal)||ENGINE_CATALOG.length;
- const pendingKeyword=(pendingCounts.keyword||0)+(pendingCounts.design||0);
  const scope=state.tab==="reverse"?"以图搜图 "+catalogCounts.reverse+" 个":"关键词搜索 "+(catalogCounts.keyword+catalogCounts.design)+" 个";
- const pendingLabel="待审核候选 "+candidates+" 个（搜图 "+pendingCounts.reverse+" / 关键词 "+pendingKeyword+"；不计入可用引擎）";
+ const pendingLabel="待审核候选 "+candidates+" 个（分类以统一目录为准；不计入正式可用引擎）";
  $("#popupEngineSelectionStatus").textContent=scope+" · 正式 "+formal+" 个 · "+pendingLabel+" · 当前已选 "+count+"/"+shown.length+" · 全部分组启用 "+total+" 个";
  $("#searchButton").textContent="开始搜索（"+currentSearchEngines().length+" 站）";
  $("#toggleAll").textContent=shown.length&&count===shown.length?"取消全选":"全选";
