@@ -302,8 +302,17 @@ const jsonPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json');
 const mdPath = path.join(outDir, 'A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md');
 const check = process.argv.includes('--check');
 if (check) {
-  const expectedJson = JSON.stringify(matrix, null, 2) + '\n';
-  if (!fs.existsSync(jsonPath) || fs.readFileSync(jsonPath, 'utf8') !== expectedJson) {
+  const stable = value => Array.isArray(value) ? value.map(stable) :
+    value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])]))
+      : value;
+  let matrixMatches = false;
+  try {
+    matrixMatches = fs.existsSync(jsonPath) &&
+      JSON.stringify(stable(JSON.parse(fs.readFileSync(jsonPath, 'utf8')))) ===
+      JSON.stringify(stable(matrix));
+  } catch {}
+  if (!matrixMatches) {
     console.error('STALE A1 audit matrix: ' + path.relative(root, jsonPath));
     process.exitCode = 1;
   }
