@@ -26,11 +26,9 @@
  }
  function enabledForCatalog(catalog,saved,defaults){
   return new Set(catalog.filter(e=>{
-   const savedKeyword=Array.isArray(saved?.keyword)?saved.keyword:[];
-   const savedLegacyDesign=Array.isArray(saved?.design)?saved.design:[];
-   const hasSavedKeywordFlags=Array.isArray(saved?.keyword)||Array.isArray(saved?.design);
-   const ids=e.category==="keyword"?(hasSavedKeywordFlags?[...new Set([...savedKeyword,...savedLegacyDesign])]:
-    [...new Set([...(defaults?.keyword||[]),...(defaults?.design||[])])]):
+   const ids=e.category==="keyword"?(Array.isArray(saved?.keyword)?saved.keyword:
+    (Array.isArray(saved?.design)?saved.design:
+     (Array.isArray(defaults?.keyword)?defaults.keyword:defaults?.design))):
     (Array.isArray(saved?.[e.category])?saved[e.category]:defaults?.[e.category]);
    return Array.isArray(ids)&&ids.includes(e.id);
   }).map(e=>e.id));
