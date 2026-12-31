@@ -261,6 +261,7 @@ console.log('TOTAL',n,'PASS; local pure-JS registry contracts and 145-record cap
  const keywordState={tab:'keyword'};
  const keywordContext=vm.createContext({state:keywordState,JingSouReverseBrand:model,
   jingsouManagedSiteGroup:(engine)=>engine.siteGroup||null});
+ vm.runInContext(read('keyword-group-order.js'),keywordContext,{filename:'keyword-group-order.js'});
  const groupKeyword=vm.runInContext(helper+'; popupManagedGroups',keywordContext);
  const keywordGroups=groupKeyword([{id:'kw-a',siteGroup:'设计素材'},{id:'kw-b',siteGroup:'外网图片'}],['设计素材'],{},[]);
  t('popup keyword grouping remains site-group based',()=>{
