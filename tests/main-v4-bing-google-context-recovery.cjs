@@ -38,6 +38,21 @@ async function read(engine,url,session){
 // Google Lens's confirmed upload route uses udm=lens_u plus a unique vsrid.
 const confirmedGoogleLensUrl='https://www.google.com/search?udm=lens_u&vsrid=fixture_vsrid_123';
 A.equal(R.resultRoute('google-lens',confirmedGoogleLensUrl),true,'confirmed Lens result route is recognized after the user confirmation step');
+const observedGoogleLensUrl='https://www.google.com/search?vsrid=CN2drbjsm-_-axACGAEiJDQwZjJmY2U0LTM1ZDAtNDk4ZC04OGFmLTIwMWE3OWEwMzMxZDKBASICYmkoD0JzCi5sZmUtZHVtbXk6MzZkOTQyNjEtMDM1Ni00YmRiLThmY2UtMGNhMGFhNGQyMWFiEkEKPy9ibnMvYmkvaWJvcmcvYmkvaWJzL2xlbnMtZnJvbnRlbmQtYXBpL3Byb2QubGVucy1mcm9udGVuZC1hcGkvNzNaBAoCYmk4ofSrpX78mAM&vsint=CAIqDAoCCAcSAggKGAEgATojChYNAAAAPxUAAAA_HQAAgD8lAACAPzABEOYEGLMGJQAAgD8&udm=26&lns_mode=un&vsdim=614,819&gsessionid=YA2LiqjDjkPVAKGaJNolhTNYucK-ph34hdSjRVOisgpNlkL-kqteTw&lsessionid=dA-Wum4wCnwd1qrFu1iaJfSds_dAIwvWnMyF6okWU8V2QAGfmvkbNQ&lns_surface=26&authuser=0&lns_vfs=e&qsubts=1798697477939&hl=zh-CN';
+A.equal(R.resultRoute('google-lens',observedGoogleLensUrl),true,'the exact user-observed Google Lens udm=26 plus lns_surface=26 route is recognized');
+const observedIdentity=R.uploadResumeIdentity('google-lens',observedGoogleLensUrl);
+A.ok(observedIdentity,'the observed vsrid is a durable Lens recovery identity');
+A.equal(observedIdentity,R.uploadResumeIdentity('google-lens',observedGoogleLensUrl),'non-identity Lens query parameters do not destabilize the vsrid-bound identity');
+const changedObservedVsrid=new URL(observedGoogleLensUrl);changedObservedVsrid.searchParams.set('vsrid','different_vsrid_123456');
+A.notEqual(observedIdentity,R.uploadResumeIdentity('google-lens',changedObservedVsrid.href),'a different vsrid is a different Lens upload session');
+const duplicateObservedVsrid=new URL(observedGoogleLensUrl);duplicateObservedVsrid.searchParams.append('vsrid','second_vsrid_123456');
+A.equal(R.resultRoute('google-lens',duplicateObservedVsrid.href),false,'duplicate vsrid makes the observed Lens route ambiguous');
+A.equal(R.uploadResumeIdentity('google-lens',duplicateObservedVsrid.href),null,'ambiguous vsrid cannot authorize replay');
+const wrongSurfaceObserved=new URL(observedGoogleLensUrl);wrongSurfaceObserved.searchParams.set('udm','images');
+A.equal(R.resultRoute('google-lens',wrongSurfaceObserved.href),false,'a non-Lens udm cannot borrow the observed vsrid');
+const duplicateLensSurface=new URL(observedGoogleLensUrl);duplicateLensSurface.searchParams.append('lns_surface','26');
+A.equal(R.resultRoute('google-lens',duplicateLensSurface.href),false,'duplicate Lens surface identity is rejected');
+A.ok(observedGoogleLensUrl.includes('hl=zh-CN'),'the observed language parameter is retained as context, not interpreted as an engine market');
 A.equal(R.resultRoute('bing-visual','https://www.bing.com/search?bcid=fixture_bcid_123&FORM=SBIIRP'),true,'Bing visual search result route remains recognized');
 (async()=>{
  for(const p of providers){
