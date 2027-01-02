@@ -2,7 +2,8 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const S=require('../search-continuation'),G=require('../keyword-result-route-guard'),R=require('../search-result-readiness');
 const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({URL,JingSouSearchContinuation:S,JingSouKeywordRouteGuard:G,JingSouResultReadiness:R});
-vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('async function processBatchTask(')),ctx);
+const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function ensureKeywordResultRoute',categoryHelperStart);
+vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd)+'\n'+src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('async function processBatchTask(')),ctx);
 const text={id:'test',category:'keyword',template:'https://example.test/search?q={query}'},visual={id:'yandex',category:'reverse',template:'https://yandex.com/images/search?rpt=imageview&cbir_id=sample_123'};
 const textUrl='https://example.test/search?q=oak',visualUrl=visual.template,owner={taskId:'t',generation:1,index:0,attempt:'old'},fresh={...owner,attempt:'new'};
 const evidence={resultEvidenceConfirmed:true,writeAttemptEvidence:true,handoffMayHaveOccurred:true,baselineCount:0},digest='a'.repeat(64);

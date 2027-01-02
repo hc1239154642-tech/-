@@ -16,6 +16,7 @@ await t('001 append does not remap existing rule IDs or mutate tree',()=>{const 
 const cx={URL,globalThis:{}};vm.runInNewContext(git('show',old+':engines.js'),cx);const nx={URL,globalThis:{}};vm.runInNewContext(fs.readFileSync('engines.js','utf8'),nx);
 const expectedCatalog=rows=>{
  const out=JSON.parse(JSON.stringify(rows)).map(e=>{
+  if(['3d66','jjkjnet','znzmo-3d','znzmo-su','znzmo-cad','znzmo-picture'].includes(e.id))e.category='keyword';
   if(e.id==='yandex-kz')e.home='https://yandex.kz/images/';
   if(e.id==='yandex-tr'){e.home='https://yandex.com.tr/gorsel/';e.template='https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}';}
   if(e.id==='yandex-ge'||e.id==='yandex-ge-images'){

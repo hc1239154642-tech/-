@@ -35,7 +35,7 @@ A.ok(popupStart>=0&&popupEnd>popupStart,'popup order function exists');
 const popupFunction=popup.slice(popupStart,popupEnd);
 const popupContext=vm.createContext({
  state:{tab:'reverse',hiddenEngineKeys:[],customEngines:[],reverseEngineOrder:engineOrder,reverseBrandOrder:brands},
- ENGINE_CATALOG:catalog,jingsouVisibleEngines:rows=>rows,JingSouReverseBrand:model
+ ENGINE_CATALOG:catalog,jingsouVisibleEngines:rows=>rows,JingSouReverseBrand:model,popupResourceCategory:engine=>engine.category==='design'?'keyword':engine.category
 });
 const popupRows=vm.runInContext(popupFunction+'; engineListForCurrentTab()',popupContext);
 A.deepEqual(Array.from(popupRows,x=>x.id),expected,'popup consumes the same stored brand and engine order');

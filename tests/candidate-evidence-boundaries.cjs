@@ -13,7 +13,7 @@ t('exactly 40 source candidates remain review-only in the management registry',(
  A.equal(pending.length,40);
  A.ok(pending.every(x=>x.registryClass==='candidate'&&x.registryStatus==='pending-review'&&x.enabled===false&&x.executable===false&&x.hostVerified===false&&x.collectionVerified===false&&x.verificationState==='NOT_VERIFIED'));
 });
-t('10 API, AI and mobile research-only records stay outside the 144-item executable manager',()=>{
+t('10 API, AI and mobile research-only records stay outside the 145-record management catalog',()=>{
  A.equal(R.excludedResearch.length,10);
  A.ok(R.excludedResearch.every(x=>x.registryClass==='research-only'&&x.registryStatus==='research-only'&&x.executable===false));
  for(const x of R.excludedResearch){
@@ -175,7 +175,7 @@ t('Alamy official source record does not invent an upload byte limit',()=>{
 });
 t('Stocksy official Visual Search remains a design-library manual handoff, not global reverse search',()=>{
  const x=R.get('v4-stocksy'),h=ctx.V4Expansion.handoff(all,'v4-stocksy');
- A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'reverse');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
  A.equal(x.home,'https://www.stocksy.com/');
  A.equal(x.source,'https://support.stocksy.com/hc/en-us/articles/38721202824340-Can-I-do-a-Visual-Search');
  A.match(x.note,/不是全网反搜/);A.match(h.instruction,/不是全网反搜/);

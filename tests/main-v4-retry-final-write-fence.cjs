@@ -292,7 +292,8 @@ async function exercise(src,gallerySrc=""){
  if(mark(retryKey)!=="manager-1"||!cancelledGalleryRetryKeys.has(retryKey))throw Error("registered manager cancellation lost its fence");
  console.log("PASS cancellation without a reserved manager leaves no stale fence; registered retry cancellation is fenced");
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
- const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=src.slice(retryFunctionStart,retryFunctionEnd);
+ const keywordCategoryStart=src.indexOf("function isKeywordSearchCategory(category){"),keywordCategoryEnd=src.indexOf("\nasync function ensureKeywordResultRoute",keywordCategoryStart),keywordCategoryHelper=src.slice(keywordCategoryStart,keywordCategoryEnd);
+ const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=keywordCategoryHelper+"\n"+src.slice(retryFunctionStart,retryFunctionEnd);
  const contextHelperStart=src.indexOf("function normalizeEngineRunContext("),contextHelperEnd=src.indexOf("function galleryRetryManifestEvidenceRefs(",contextHelperStart);
  const manifestHelperEnd=src.indexOf("\nfunction appendEngineImageBatch(",contextHelperEnd);
  if(contextHelperStart<0||contextHelperEnd<=contextHelperStart||manifestHelperEnd<=contextHelperEnd)throw Error("Engine Run context/manifest helper boundary missing");
@@ -318,7 +319,7 @@ async function exercise(src,gallerySrc=""){
  if(retryFences.has("T|7|E"))throw Error("failed startup/preflight must clear cancellation state");
 
  console.log("PASS production retry entry reserves once before awaits, rejects duplicate invocation and releases reservation on failure");
- const safeRetryStart=src.indexOf("async function retryGalleryEngineOnce("),safeRetryEnd=src.indexOf("// Recover the browser",safeRetryStart),safeRetryCode=src.slice(safeRetryStart,safeRetryEnd);
+ const safeRetryStart=src.indexOf("async function retryGalleryEngineOnce("),safeRetryEnd=src.indexOf("// Recover the browser",safeRetryStart),safeRetryCode=keywordCategoryHelper+"\n"+src.slice(safeRetryStart,safeRetryEnd);
  const safeRetryHarness=async(groupMode="shared",closeReject=false)=>{
   const generationStart=src.indexOf("function isGalleryRetryGeneration("),generationEnd=src.indexOf("\nasync function retryGalleryEngineOnce(",generationStart);
   A.ok(generationStart>=0&&generationEnd>generationStart,"safe retry generation helper boundary");

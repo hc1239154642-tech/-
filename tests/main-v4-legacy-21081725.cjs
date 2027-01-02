@@ -1,6 +1,7 @@
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
+require("../engines.js");
 const transfer=require("../group-settings-transfer.js");
 const quality=require("../gallery-quality.js");
 const popup=fs.readFileSync("gallery-evidence-popover.js","utf8");

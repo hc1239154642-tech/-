@@ -4638,6 +4638,15 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+### 2027-01-02｜A1–A6 集成回归修复轮次
+
+- **回归证据**：首轮 exact-HEAD CJS run 53280045798（merge checkout 84b7dff6742c73879b680de372df1c66c4976b57）出现 32 项失败；主要分为历史 design→keyword 迁移证据未更新、测试 VM 跨 realm fixture、独立函数切片漏载 isKeywordSearchCategory、旧工作流断言、图库迟到错误预期，以及 A1 audit 在 A2 已迁移源上未保留历史分类。
+- **源码修复**：后台增加串行、回读确认的 persistResourceCategoryMigration，在 getSettings、install/update、startup 读取前执行；旧 design 仍兼容读取，但只写入 reverse/keyword 两个业务域。
+- **A1 审计修复**：A1 audit generator 从上一版矩阵读取原始类别，避免 A2 canonicalization 后将六条历史 design 记录误判为原始 keyword；同步重建 105 条矩阵与审计报告 source Blob 引用。
+- **回归修复**：A3/A5 VM storage fixture 改为同 realm structured-clone 语义；批量/续采/恢复测试加载生产分类 helper；旧 design 测试改为验证迁移后 keyword，不再要求第三个业务分类；CSV 规则与阶段矩阵同步。
+- **Guard**：本轮改动文件均更新 exact Blob pin；新增缺少 pin 的专项回归脚本自 pin。A3/A5 test 和 A5 动态报告保持可追溯。
+- **状态**：上述改动尚待第二轮 exact-HEAD CI 实际运行；不能提前标记 PASS。Windows Chrome、真实站点、TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ### 2027-01-02｜A1–A6 FINAL INTEGRATION CONTINUATION
 
 - **集成候选**：`integrate/resource-catalog-two-groups-a1-a6-final-20270102`；本轮起始 HEAD `c98cddb3141dab7e1533d2b9e47541fdc83b499b`；授权 clean 基线 `0319c63a91b15dfe364bdec57c9e02cb894029f6`。当前分支保持 0 behind，未修改 main、未强推、未重置任何专业分支。

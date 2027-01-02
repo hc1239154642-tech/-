@@ -2,7 +2,8 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation');
 const src=fs.readFileSync('background.js','utf8');
 const receipts=vm.createContext({});
-vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
+const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function ensureKeywordResultRoute',categoryHelperStart);
+vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd)+'\n'+src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
 const e={id:'engine',category:'keyword'},owner={taskId:'task-one',generation:1,index:0,attempt:'attempt-one'};
 function receipt(page,tab,doc,mode){return {[e.id]:{completedPage:page,completedPageTab:tab,completedPageDocument:doc,completedPageMode:mode}};}
 let failed=0,passed=0;

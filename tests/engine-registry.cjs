@@ -12,10 +12,10 @@ const H=require('../visual-v4/manual-handoff.js');const R=ctx.JingSouEngineRegis
 function t(name,fn){fn();console.log('PASS',++n,name);}
 t('formal execution catalog remains exactly 105',()=>A.equal(vm.runInContext('ENGINE_CATALOG.length',ctx),105));
 t('management catalog is exactly 145 unique IDs',()=>{A.equal(R.managementCatalog.length,145);A.equal(new Set(R.managementCatalog.map(x=>x.id)).size,145);});
-t('summary separates 105 formal, 40 pending and 10 research-only',()=>A.deepEqual(JSON.parse(JSON.stringify(R.summary)),{total:145,formal:105,pending:40,researchOnly:10,sourceCandidates:50,byCategory:{reverse:54,keyword:65,design:26}}));
+t('summary separates 105 formal, 40 pending and 10 research-only',()=>A.deepEqual(JSON.parse(JSON.stringify(R.summary)),{total:145,formal:105,pending:40,researchOnly:10,sourceCandidates:50,byCategory:{reverse:73,keyword:72}}));
 t('all 40 candidates are pending, disabled and non-executable',()=>{A.equal(R.pendingCandidates.length,40);A.ok(R.pendingCandidates.every(x=>x.registryStatus==='pending-review'&&!x.enabled&&!x.executable&&!x.hostVerified&&!x.collectionVerified));});
 t('every manual candidate resolves to the same non-automating handoff envelope',()=>{const rows=R.pendingCandidates.filter(x=>x.mode==='manual');A.ok(rows.length>0);for(const row of rows){const h=H.create(R,ctx.V4Expansion,row.id);A.equal(h.engineId,row.id);A.equal(h.status,'USER_ACTION_REQUIRED');A.equal(h.executionMode,'MANUAL_ONLY');A.equal(h.automatedUpload,false);A.equal(h.automatedSubmit,false);A.equal(h.automatedCollection,false);A.equal(h.targetUrl,row.home);}});
-t('40 candidate category mapping is complete',()=>A.deepEqual(R.pendingCandidates.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:9,design:20,keyword:11}));
+t('40 candidate category mapping is complete',()=>A.deepEqual(R.pendingCandidates.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:28,keyword:12}));
 t('10 API, semantic and mobile research entries remain excluded',()=>A.deepEqual(Array.from(R.excludedResearch,x=>x.id).sort(),['v4-adobe-stock-api','v4-chatgpt','v4-claude','v4-cloudinary','v4-copilot','v4-gemini','v4-google-cloud-vision','v4-naver-smartlens','v4-perplexity','v4-shutterstock-api'].sort()));
 t('formal IDs do not collide with pending candidate IDs',()=>A.equal(R.formalCatalog.some(x=>R.pendingCandidates.some(y=>x.id===y.id)),false));
 t('formal entries and legacy compatibility aliases retain executable identity',()=>{

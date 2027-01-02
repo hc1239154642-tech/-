@@ -26,7 +26,7 @@ async function exercise(G,B,A){
   gate.resolve('image');await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
-  await run;await galleryRetryQueue.waitForIdle('task-001',1);
+  if(variant==='late-error')await run.catch(()=>{});else await run;await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
   A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
   if(variant==='unchanged')A.ok(summary.textContent.includes('3'));
@@ -41,7 +41,7 @@ async function exercise(G,B,A){
   if(variant==='source')state.sourceImage='different';
   if(variant==='late-error'){summary.textContent='new';gate.reject(Error('old failure'));}
   else gate.resolve({angle:90,dataUrl:'rotated'});
-  await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
+  if(variant==='late-error')await run.catch(()=>{});else await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
   if(variant==='late-error')A.equal(summary.textContent,'new');
  });
  for(const variant of ['unchanged','generation','second-response-generation','second-response-task','late-error','cancel-selection'])await t('existing collection '+variant,async()=>{
@@ -53,7 +53,7 @@ async function exercise(G,B,A){
   else first.resolve({needsSelection:true,candidates:[{tabId:7,title:'one',label:'one'}]});
   await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('second-response-')){if(variant.endsWith('task'))state.taskId='new-task';else state.taskCreatedAt=2;summary.textContent='new';}
-  second.resolve({ok:true,count:3,added:1});const result=await run;
+  second.resolve({ok:true,count:3,added:1});let result;try{result=await run;}catch(error){if(variant!=='late-error')throw error;}
   const expected=['unchanged','second-response-generation','second-response-task'].includes(variant)?2:1;
   A.equal(messages.length,expected);A.equal(set.size,0);
   if(variant==='unchanged')A.equal(result,true);

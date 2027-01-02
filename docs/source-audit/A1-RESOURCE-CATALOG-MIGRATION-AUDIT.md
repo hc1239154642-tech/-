@@ -113,11 +113,11 @@ initial-site-config.js 当前将这六个 ID 全部保存在 enabled.design；�
 
 ## 9. 源码身份
 
-- engines.js: 869b90d2d4dbe0201630de74563cb1c614723c96
-- engine-registry.js: 3f18cec8759d0120eac8ccd0591630369d7075d3
+- engines.js: 9e28602b2084dc538666b816b8623f3aa87cce71
+- engine-registry.js: 7c82c144f767d6b9af2a91816a83400178f67176
 - research/v4-visual-lab/catalog.js: 5c57bbf7a8541d5b29cfe87246e247a191ddb945
 - research/v4-visual-lab/expansion.js: 575748bd8852d84ae0ea24a357b84e482fdeadc2
 - visual-v4/candidates.js: 47320565e1ced4b8144bd7a00dc09bcd3fdacaec
-- initial-site-config.js: 086c56a67f62addef6e56b285e3c92907c474f1b
+- initial-site-config.js: 35bcaee882ad0e39a68c85aafe500fc96b092b68
 
 本文件不更新 A6 所有的唯一动态验收台账；请 A6 将 A1 交付映射回现有活动任务行，避免产生第二份任务队列。

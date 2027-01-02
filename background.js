@@ -1057,7 +1057,7 @@ chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
 chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
 
 chrome.runtime.onStartup.addListener(async () => {
-  try { await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
+  try { await persistResourceCategoryMigration(); await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
   catch(error) { console.warn("F4 启动自动注册失败",String(error?.message||error)); }
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
   await recoveryStartup;
@@ -1066,7 +1066,25 @@ chrome.runtime.onStartup.addListener(async () => {
   void reconcilePendingDownloadAudits().catch(error=>console.warn('下载账本启动补偿核对失败',String(error?.message||error)));
 });
 
+let resourceCategoryMigrationChain=Promise.resolve();
+async function persistResourceCategoryMigration(){
+ const run=async()=>{
+  const current=await chrome.storage.local.get(["enabled","customEngines"]);
+  const patch=JingSouInitialSites.migrateResourceCategories(current);
+  const keys=Object.keys(patch);
+  if(!keys.length)return {changed:false,keys:[]};
+  await chrome.storage.local.set(patch);
+  const readback=await chrome.storage.local.get(keys);
+  for(const key of keys)if(JSON.stringify(readback[key])!==JSON.stringify(patch[key]))throw Error("RESOURCE_CATEGORY_MIGRATION_READBACK_MISMATCH");
+  return {changed:true,keys};
+ };
+ const pending=resourceCategoryMigrationChain.then(run,run);
+ resourceCategoryMigrationChain=pending.catch(()=>{});
+ return pending;
+}
+
 async function getSettings() {
+  await persistResourceCategoryMigration();
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
   return {
     enabled: result.enabled || DEFAULT_ENABLED,
@@ -1078,6 +1096,7 @@ async function getSettings() {
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if(details.reason==="install"||details.reason==="update"){
+    await persistResourceCategoryMigration();
     // Fill absent factory settings on install/update, but migrate only exact
     // untouched factory defaults; customized engine choices/order are preserved.
     await JingSouF4.ensureDefaultEnabled();

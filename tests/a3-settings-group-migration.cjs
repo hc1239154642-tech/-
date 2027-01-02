@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {URL}=require('node:url');
 const clone=value=>JSON.parse(JSON.stringify(value));
+const realmClone=value=>vm.runInNewContext('JSON.parse('+JSON.stringify(JSON.stringify(value))+')',context);
 const context={URL,structuredClone,console};
 context.globalThis=context;
 for(const file of [
@@ -45,7 +46,7 @@ const oldData={
   preferredReverseEngines:{google:'google-lens',bing:'bing-visual',yandex:'yandex-kz',pinterest:'pinterest-lens'},
   hiddenEngineKeys:[]
 };
-const migrated=M.normalizeSettings(oldData);
+const migrated=M.normalizeSettings(realmClone(oldData));
 A.equal(migrated.customEngines.find(x=>x.id===assist.id).category,'reverse');
 A.equal(migrated.customEngines.find(x=>x.id===assist.id).mode,'assist');
 A.equal(migrated.customEngines.find(x=>x.id===keyword.id).category,'keyword');
@@ -63,14 +64,14 @@ const reverseOnlyLegacyKeyword=M.normalizeSettings({
 });
 A.deepEqual(Array.from(reverseOnlyLegacyKeyword.enabled.keyword),['legacy-keyword-site'],'known keyword identity must be moved out of a legacy reverse bucket');
 A.deepEqual(Array.from(reverseOnlyLegacyKeyword.enabled.reverse),[],'misclassified reverse bucket must be cleared');
-const backup=T.exportSettings(oldData,builtinIds);
-const imported=T.normalize(backup,builtinIds);
+const backup=T.exportSettings(realmClone(oldData),realmClone(builtinIds));
+const imported=T.normalize(backup,realmClone(builtinIds));
 A.equal(imported.customEngines.find(x=>x.id===assist.id).category,'reverse');
 A.deepEqual(Array.from(imported.enabled.keyword),['legacy-keyword-site']);
 A.deepEqual(Array.from(imported.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
 A.ok(!Object.hasOwn(imported.enabled,'design'));
 
-const rawSnapshot=T.normalizeRawStorageSnapshot({
+const rawSnapshot=T.normalizeRawStorageSnapshot(realmClone({
   schema:'jingsou-raw-site-storage-snapshot-v1',
   createdAt:'2026-12-31T12:00:00.000Z',
   data:{
@@ -83,7 +84,7 @@ const rawSnapshot=T.normalizeRawStorageSnapshot({
     preferredReverseEngines:oldData.preferredReverseEngines,
     hiddenEngineKeys:[]
   }
-},builtinIds);
+}),realmClone(builtinIds));
 A.equal(rawSnapshot.customEngines.find(x=>x.id===assist.id).category,'reverse');
 A.deepEqual(Array.from(rawSnapshot.enabled.keyword),['legacy-keyword-site']);
 A.deepEqual(Array.from(rawSnapshot.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
@@ -96,7 +97,7 @@ const initial={
   preferredReverseEngines:oldData.preferredReverseEngines,
   hiddenEngineKeys:[]
 };
-const merged=T.mergeSettings(initial,imported);
+const merged=T.mergeSettings(realmClone(initial),realmClone(imported));
 A.deepEqual(Array.from(merged.enabled.keyword),['legacy-keyword-site']);
 A.deepEqual(Array.from(merged.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
 A.equal(merged.customEngines.find(x=>x.id===assist.id).mode,'assist');
@@ -106,7 +107,7 @@ async function storageScenario(mode){
   const disk=clone(initial);
   let configWrites=0;
   const storage={
-    get:async requested=>Object.fromEntries(requested.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,clone(disk[k])])),
+    get:async requested=>Object.fromEntries(requested.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,realmClone(disk[k])])),
     set:async value=>{
       if(Object.hasOwn(value,'lastGroupImportSnapshot')){Object.assign(disk,clone(value));return;}
       configWrites++;
@@ -117,17 +118,17 @@ async function storageScenario(mode){
     remove:async names=>names.forEach(k=>delete disk[k])
   };
   if(mode==='success'){
-    await T.commitLocalImport(storage,initial,merged,()=>true,()=>1234);
+    await T.commitLocalImport(storage,realmClone(initial),realmClone(merged),()=>true,()=>1234);
     A.deepEqual(Array.from(disk.enabled.reverse),['google-lens','legacy-manual-assist','baidu']);
     A.deepEqual(Array.from(disk.enabled.keyword),['legacy-keyword-site']);
     A.ok(!Object.hasOwn(disk.enabled,'design'));
     A.equal(disk.lastGroupImportSnapshot.at,1234);
   }else if(mode==='partial'){
-    await A.rejects(()=>T.commitLocalImport(storage,initial,merged,()=>true,()=>1234),/GROUP_IMPORT_WRITE_FAILED_ROLLED_BACK/);
+    await A.rejects(()=>T.commitLocalImport(storage,realmClone(initial),realmClone(merged),()=>true,()=>1234),/GROUP_IMPORT_WRITE_FAILED_ROLLED_BACK/);
     A.deepEqual(disk.keywordGroups,initial.keywordGroups);
     A.deepEqual(disk.enabled,initial.enabled);
   }else{
-    await A.rejects(()=>T.commitLocalImport(storage,initial,merged,()=>true,()=>1234),/GROUP_IMPORT_ROLLBACK_CONFLICT/);
+    await A.rejects(()=>T.commitLocalImport(storage,realmClone(initial),realmClone(merged),()=>true,()=>1234),/GROUP_IMPORT_ROLLBACK_CONFLICT/);
     A.deepEqual(disk.keywordGroups,['external writer']);
   }
 }

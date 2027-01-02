@@ -14,7 +14,7 @@ const trigger=admission.match(/^on:\s*\n([\s\S]*?)(?=^permissions:)/m);
 A.ok(trigger,'admission workflow trigger block exists');
 A.match(trigger[1],/^  pull_request:/m,'admission must use the known working PR synchronize event');
 A.doesNotMatch(trigger[1],/^  push:/m,'do not use Git Database API push events that produced zero jobs');
-A.ok(trigger[1].includes('branches: [main]'),'admission PR trigger must target main');
+A.ok(trigger[1].includes('branches: [main, fix/resource-catalog-two-groups-20261231-clean]'),'admission PR trigger must target main');
 A.ok(trigger[1].includes('types: [opened, reopened, synchronize, ready_for_review]'),'PR updates must re-run admission on synchronize');
 A.ok(admission.includes('JINGSOU_PR_HEAD: ${{ github.event.pull_request.head.sha }}'),'evidence must bind to the PR source HEAD, not the merge SHA');
 const job='initial-v4-admission';

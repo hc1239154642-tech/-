@@ -5,6 +5,7 @@ const vm=require('node:vm');
 const {URL}=require('node:url');
 const read=file=>fs.readFileSync(file,'utf8');
 const clone=value=>JSON.parse(JSON.stringify(value));
+const realmClone=value=>vm.runInNewContext('JSON.parse('+JSON.stringify(JSON.stringify(value))+')',context);
 const context={URL,structuredClone,console};
 context.globalThis=context;
 for(const file of [
@@ -48,9 +49,9 @@ const disk=clone(legacy);
 let writes=0;
 context.chrome={storage:{local:{
   get:async keys=>{
-    if(keys===null)return clone(disk);
+    if(keys===null)return realmClone(disk);
     const list=Array.isArray(keys)?keys:[keys];
-    return Object.fromEntries(list.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,clone(disk[k])]));
+    return Object.fromEntries(list.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,realmClone(disk[k])]));
   },
   set:async patch=>{writes++;Object.assign(disk,clone(patch));}
 }}};
@@ -97,9 +98,9 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   const localStorage=context.chrome.storage.local;
   context.chrome.storage.local={
     get:async keys=>{
-      if(keys===null)return clone(failedDisk);
+      if(keys===null)return realmClone(failedDisk);
       const list=Array.isArray(keys)?keys:[keys];
-      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,clone(failedDisk[k])]));
+      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,realmClone(failedDisk[k])]));
     },
     set:async()=>{throw Error('INJECTED_STORAGE_WRITE_FAILURE');}
   };
@@ -107,9 +108,9 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   A.ok(Object.hasOwn(failedDisk.enabled,'design'),'failed write must not mutate persisted legacy state');
   context.chrome.storage.local={
     get:async keys=>{
-      if(keys===null)return clone(failedDisk);
+      if(keys===null)return realmClone(failedDisk);
       const list=Array.isArray(keys)?keys:[keys];
-      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,clone(failedDisk[k])]));
+      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,realmClone(failedDisk[k])]));
     },
     set:async patch=>{Object.assign(failedDisk,clone(patch));}
   };
@@ -122,9 +123,9 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
   let staleReadback=true;
   context.chrome.storage.local={
     get:async keys=>{
-      if(keys===null)return clone(staleDisk);
+      if(keys===null)return realmClone(staleDisk);
       const list=Array.isArray(keys)?keys:[keys];
-      const result=Object.fromEntries(list.filter(k=>Object.hasOwn(staleDisk,k)).map(k=>[k,clone(staleDisk[k])]));
+      const result=Object.fromEntries(list.filter(k=>Object.hasOwn(staleDisk,k)).map(k=>[k,realmClone(staleDisk[k])]));
       if(staleReadback&&list.includes('enabled'))result.enabled=clone(legacy.enabled);
       return result;
     },
