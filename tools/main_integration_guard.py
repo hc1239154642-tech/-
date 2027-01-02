@@ -2156,7 +2156,7 @@ AUTHORIZED = {
             {'path': 'tests/main-v4-gallery-14-action-joint.cjs', 'blob': ('100644', 'b63a94fa318ddbbf5187af90283b00fb9dc777bb')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
             {'path': 'tests/v4-workspace-integration.cjs', 'blob': ('100644', 'f9c45b77350a43706534b4b9abccb02deb2d0fbb')},
-            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc962786197f62dbfd6db849838e7477')},
+            {'path': 'tests/download-disk-evidence.cjs', 'blob': ('100644', '134199cc96278619717f62dbfd6db849838e7477')},
                     {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', 'a369f5b2a2b67dc1c9449fa961515a3fa9173126')},
         ],
     },
