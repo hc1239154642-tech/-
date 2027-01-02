@@ -162,7 +162,7 @@ A.match(galleryHtml,/<script src="reverse-brand-order\.js"><\/script>/,'gallery 
 A.match(popupSource,/JingSouReverseBrand\.arrangeKeywordEngines/);
 A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverseEngineOrder,state\.reverseBrandOrder\)/,
  'reverse-image popup must apply brand and regional order, not the legacy flat sorter');
-A.match(popupSource,/filter\(engine=>engine\.category==="reverse"\)/);
+A.match(popupSource,/filter\\(engine=>popupResourceCategory\\(engine\\)==="reverse"\\)/);
 A.match(popupSource,/state\.reverseBrandOrder/);
 A.match(popupSource,/if\(state\.tab==="reverse"\)/,
  'reverse-image search must render the two engine categories rather than keyword folders');
