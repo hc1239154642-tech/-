@@ -7,6 +7,7 @@ async function exercise(G,B,A){
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+ const normalizeGalleryTaskCategory=cut(G,"function normalizeGalleryTaskCategory(","\nfunction inferEngineCategory(");
  const retryHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','async function retryGalleryEngineOnce(')+'\n'+cut(B,'const galleryRetryKey=','function markGalleryRetryCancelled(')+'\nreturn {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches,galleryRetryKey,galleryRetryGroupKey};')();
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
@@ -16,7 +17,7 @@ async function exercise(G,B,A){
   const syncGalleryCommandButtons=compile(cut(G,'function syncGalleryCommandButtons(snapshot){','// RC5.2:'),'syncGalleryCommandButtons',{$});
   const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
   const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome,syncGalleryCommandButtons});
-  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
+  const fn=compile(normalizeGalleryTaskCategory+"\n"+cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
   const run=fn(E);
   if(variant==='generation')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
@@ -46,7 +47,7 @@ async function exercise(G,B,A){
  });
  for(const variant of ['unchanged','generation','second-response-generation','second-response-task','late-error','cancel-selection'])await t('existing collection '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},first=deferred(),second=deferred(),messages=[],set=new Set();
-  const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
+  const fn=compile(normalizeGalleryTaskCategory+"\n"+cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,isCustomReverseEngine:()=>false,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
   const run=fn(E,false);
   if(variant==='generation'){state.taskCreatedAt=2;summary.textContent='new';}
   if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.promise.catch(()=>{});first.reject(Error('old error'));}
