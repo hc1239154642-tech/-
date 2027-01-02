@@ -60,7 +60,7 @@ AUTHORIZED = {
         'after': ('100644', '2d79ef5ee68f2140d0f745a6eed54ce2e1d81f01'),
         'tests': [
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
-            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', 'cd98022bfc646a1c6f2b42a1a52bd050fbd568b8')},
+            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
         ],
     },
     'tests/main-v4-gallery-keyword-learner-joint.cjs': {
@@ -1455,7 +1455,7 @@ AUTHORIZED = {
         'after': ('100644', '0122855e0872dca5435bcbaf5fac378e29b87405'),
         'tests': [
             {'path': 'tests/main-v4-product-keyword-context.cjs', 'blob': ('100644', '173ae4fcf2f147e1f2e73ed0d81e88a9e27bc32a')},
-            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', 'cd98022bfc646a1c6f2b42a1a52bd050fbd568b8')},
+            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
         ],
 
 
@@ -2348,7 +2348,7 @@ AUTHORIZED = {
             {'path': 'tools/a1-resource-catalog-audit.cjs', 'blob': ('100644', '715bf5bba7892033b2a12f87629dd074ae53a4fb')},
             {'path': 'tests/main-v4-gallery-source-console-catalog.cjs', 'blob': ('100644', '692e45ba33df904dff07bc2411badaaea3a1d350')},
             {'path': 'tests/main-v4-engine-open-publisher-joint.cjs', 'blob': ('100644', '1c4d1dc03b18b89edb8afb01a3b1dbbe4ae1b8b9')},
-            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', 'cd98022bfc646a1c6f2b42a1a52bd050fbd568b8')},
+            {'path': 'tests/main-v4-historical-gallery-keyword.cjs', 'blob': ('100644', '53fd23f0df84a487a1575f87b96bf622f2fffb87')},
             {'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'cb4c5f1e2f7101f5e5169403c40d549f15929237')},
             {'path': 'tests/a5-two-domain-task-chain.cjs', 'blob': ('100644', 'a369f5b2a2b67dc1c9449fa961515a3fa9173126')},
 ],
