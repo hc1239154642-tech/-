@@ -58,7 +58,7 @@ function renderPendingPopupCandidates(host){
   const order=globalThis.JingSouKeywordGroupOrder?.normalize?.(state.keywordGroups,[...ENGINE_CATALOG,...state.customEngines,...rows],assignments)||[];
   const grouped=new Map();for(const name of order)grouped.set(name,[]);
   for(const row of rows){
-    const assigned=typeof row.groupPath==="string"&&row.groupPath.trim()?row.groupPath:assignments[row.id];
+    const assigned=typeof assignments[row.id]==="string"&&assignments[row.id].trim()?assignments[row.id]:row.groupPath;
     const group=typeof assigned==="string"&&assigned.trim()&&assigned!=="未分组"?assigned:"待分组候选";
     if(!grouped.has(group))grouped.set(group,[]);grouped.get(group).push(row);
   }
