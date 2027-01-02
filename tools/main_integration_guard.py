@@ -2331,7 +2331,7 @@ AUTHORIZED = {
     },
     '.github/workflows/main-v4-initial-admission.yml': {
         'before': ('100644', '2b8219d55d0b491a8c5c33c56a426c5703adb8ad'),
-        'after': ('100644', '9405de761345a2b33e83f0ae877401522705d4ef'),
+        'after': ('100644', 'c6c2e1aea45b7792afb8b3e51682d586a0a637ef'),
         'tests': [
             {'path': 'tests/main-v4-upload-file-identity-chromium.py', 'blob': ('100644', 'd2b113aebeca31b6d41096c585899168c8278688')},
             {'path': 'tests/m149-yandex-97-hardening.py', 'blob': ('100644', 'd14afb70cf9454cbf727b0941570581bd9cd1611')},
@@ -3900,7 +3900,7 @@ PINNED_FILES = (
     ('.github/workflows/jingsou-m144-regression.yml', 'dd6d1a28c586996dc191f7213450fdb767603513'),
     ('tests/m144-workflow-single-trigger.cjs', 'd8c1d7f627b153ac9ceb51657077cde6de80eef3'),
     ('tests/main-v4-bookmark-history-native-storage.py', '60418231cf8615728da8e4de608b46c6e4826423'),
-    ('.github/workflows/main-v4-initial-admission.yml', '9405de761345a2b33e83f0ae877401522705d4ef'),
+    ('.github/workflows/main-v4-initial-admission.yml', 'c6c2e1aea45b7792afb8b3e51682d586a0a637ef'),
     ('tests/main-v4-upload-file-identity.cjs', 'c581f202472869866b47f2534c134fdb895bdaba'),
     ('tests/main-v4-upload-file-identity-chromium.py', 'd2b113aebeca31b6d41096c585899168c8278688'),
     ('tests/main-v4-yandex-entry-ambiguity-dom.py', '0fb4a5842b84cf277dee3d5e14f897a8d828d843'),
