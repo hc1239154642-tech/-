@@ -1,3 +1,10 @@
+## 2027-01-02｜A1–A6 第六轮：Retry helper 作用域与 Guard 列表修复
+
+- **精确失败证据**：admission run `53287241100` 在 `tests/main-v4-retry-final-write-fence.cjs` 报告 8/12 PASS；失败原因 `isKeywordSearchCategory is not defined`。同时 Guard 在 Python line 1707 因 engines.js tests 列表缺逗号触发 SyntaxError。
+- **Retry 夹具修复**：把生产 `isKeywordSearchCategory` helper 放入 `engineRunContextHelpers` 的同一函数作用域；retry/safeRetry 片段不再重复声明 helper。保留真实 retry 生产代码与全部 12 个场景断言。
+- **Guard 修复**：修复 engines.js tests 列表分隔符；workflow-syntax-audit.yml pin 对齐当前 Blob，并将其 before identity 绑定到 clean base 的 `ce55ba...`；retry-final-write-fence 测试 pin 更新到新 Blob。
+- **验证边界**：ABCD R6 在该 run 中已实际报告 13/13 PASS；本轮 retry 修复和 Guard 修复尚未在新 HEAD 运行。之前的 run 被后续提交取消，CJS full report 缺失，不计为通过。
+
 ## 2027-01-02｜A1–A6 第五轮：完整候选来源分类集合
 
 - **精确失败证据**：admission run `53286521242` 在 A1 matrix recompute 失败；`visual-v4/candidates.js` 与研究目录并非同一套 kind taxonomy。
