@@ -35,7 +35,7 @@ A.ok(popupStart>=0&&popupEnd>popupStart,'popup order function exists');
 const popupFunction=popup.slice(popupStart,popupEnd);
 const popupContext=vm.createContext({
  state:{tab:'reverse',hiddenEngineKeys:[],customEngines:[],reverseEngineOrder:engineOrder,reverseBrandOrder:brands},
- ENGINE_CATALOG:catalog,jingsouVisibleEngines:rows=>rows,JingSouReverseBrand:model
+ ENGINE_CATALOG:catalog,jingsouVisibleEngines:rows=>rows,JingSouReverseBrand:model,popupResourceCategory:engine=>engine.category==='design'?'keyword':engine.category
 });
 const popupRows=vm.runInContext(popupFunction+'; engineListForCurrentTab()',popupContext);
 A.deepEqual(Array.from(popupRows,x=>x.id),expected,'popup consumes the same stored brand and engine order');
@@ -65,7 +65,7 @@ const unifiedStart=gallery.indexOf('function unifiedBrands(items){');
 A.ok(unifiedStart>=0&&gallery.slice(unifiedStart,unifiedStart+4000).includes('for(const engine of items)'),
  'gallery unified renderer iterates the pre-sorted shared order');
 
-const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({});
+const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({JingSouResourceCategoryMigration:{canonicalCategory:category=>category==='design'?'keyword':category}});
 vm.runInContext(groupOrderSource,groupOrderContext,{filename:'keyword-group-order.js'});
 const groupOrderModel=groupOrderContext.JingSouKeywordGroupOrder;
 const legacyGroupCatalog=[{id:'a',category:'keyword'},{id:'b',category:'design'},{id:'c',category:'reverse'}];

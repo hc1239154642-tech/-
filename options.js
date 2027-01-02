@@ -29,9 +29,15 @@ function isValidCustomEngineStorage(value){
 }
 function customEngineDisplayRows(value){
  if(!Array.isArray(value))return [];
- return value.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&typeof row.id==="string"&&row.id)
+ const migration=globalThis.JingSouResourceCategoryMigration;
+ let normalized=value;
+ if(typeof migration?.normalizeSettings==="function"){
+  try{normalized=migration.normalizeSettings({customEngines:value}).customEngines;}
+  catch(error){customEngineStorageHealthy=false;setCustomEngineStorageWarning();return value.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&typeof row.id==="string"&&row.id).map(row=>({...row,name:typeof row.name==="string"&&row.name?row.name:row.id,category:["reverse","keyword"].includes(row.category)?row.category:"未分类"}));}
+ }
+ return normalized.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&typeof row.id==="string"&&row.id)
   .map(row=>({...row,name:typeof row.name==="string"&&row.name?row.name:row.id,
-   category:typeof row.category==="string"&&row.category?row.category:(row.mode==="keyword"?"keyword":"design")}));
+   category:typeof migration?.canonicalCategory==="function"?migration.canonicalCategory(row.category):row.category}));
 }
 function setCustomEngineStorageWarning(){
  const warning="检测到自定义网站存储格式异常。原始数据未覆盖；已显示可识别网站并暂停网站/分组写入。可先导出原始存储备份，或恢复最近一次导入前配置。";
@@ -113,7 +119,7 @@ async function restoreLastGroupImportSnapshot(){
   throw Error("LAST_GROUP_IMPORT_SNAPSHOT_UNAVAILABLE");
  const current={};for(const key of keys)if(Object.prototype.hasOwnProperty.call(stored,key))current[key]=stored[key];
  const defaults={keywordGroups:[],keywordBuiltinGroups:{},customEngines:[],
-  enabled:{keyword:[],design:[],reverse:[]},reverseEngineOrder:[],reverseBrandOrder:["google","bing","yandex","pinterest"],preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},hiddenEngineKeys:[]};
+  enabled:{keyword:[],reverse:[]},reverseEngineOrder:[],reverseBrandOrder:["google","bing","yandex","pinterest"],preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},hiddenEngineKeys:[]};
  const data={...defaults,...snapshot.data};
  // preferredReverseEngines is a compatibility mirror; historical snapshots may contain stale values.
  // Validate the authoritative configuration first, then derive the mirror from restored canonical order.
@@ -207,7 +213,7 @@ function bindGroupSettingsTransfer(){
    const meta=pendingGroupSettingsMeta||{kind:"portable"};
    const confirmation=meta.kind==="raw"?
     (replace?"将按原始备份替换网站、分组及可恢复的勾选配置；本地学习证据不会被导入，当前状态会先保存为回退快照。确认继续？":"将合并原始备份中的网站与分组，保留当前未冲突配置及本地学习证据；当前状态会先保存为回退快照。确认继续？"):
-    (replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，确认继续？":"将替换关键词/设计配置，保留现有反向搜图配置；确认继续？"):
+    (replace?(pendingGroupSettings.includesReverse?"将替换现有网站、分组及勾选排序，确认继续？":"将替换关键词配置，保留现有反向搜图配置；确认继续？"):
      "将合并分组配置；相同自定义网站 ID 将用导入版本更新，确认继续？");
    if(!confirm(confirmation))return;
    $("#mergeGroupSettings").disabled=true;$("#replaceGroupSettings").disabled=true;
@@ -220,11 +226,11 @@ function bindGroupSettingsTransfer(){
       keywordGroups:Array.isArray(current.keywordGroups)?current.keywordGroups.filter(x=>typeof x==="string"&&x.trim()&&x.length<=300&&!x.split("").some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)===127)&&x!=="未分组"):[],
       keywordBuiltinGroups:current.keywordBuiltinGroups&&typeof current.keywordBuiltinGroups==="object"&&!Array.isArray(current.keywordBuiltinGroups)?current.keywordBuiltinGroups:{},
       customEngines:isValidCustomEngineStorage(current.customEngines)?current.customEngines:[],
-      enabled:{
+      enabled:JingSouResourceCategoryMigration.normalizeSettings({enabled:{
        keyword:Array.isArray(current.enabled?.keyword)?current.enabled.keyword.filter(x=>typeof x==="string"):[],
        design:Array.isArray(current.enabled?.design)?current.enabled.design.filter(x=>typeof x==="string"):[],
        reverse:Array.isArray(current.enabled?.reverse)?current.enabled.reverse.filter(x=>typeof x==="string"):[]
-      },
+      }}).enabled,
       reverseEngineOrder:Array.isArray(current.reverseEngineOrder)?current.reverseEngineOrder.filter(x=>typeof x==="string"):[],
       reverseBrandOrder:Array.isArray(current.reverseBrandOrder)?current.reverseBrandOrder:["google","bing","yandex","pinterest"],
       preferredReverseEngines:current.preferredReverseEngines&&typeof current.preferredReverseEngines==="object"?current.preferredReverseEngines:{google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"},
@@ -623,7 +629,7 @@ async function submitKeywordSites(form, entries) {
   const status = $("#customKeywordStatus");
   button.disabled = true;
   try {
-    const {added, skipped} = await addKeywordSites(entries, $("#customCategory").value);
+    const {added, skipped} = await addKeywordSites(entries, "keyword");
     status.textContent = [added ? `已添加 ${added} 个网站` : "", ...skipped].filter(Boolean).join("\n");
     if (!skipped.length) form.reset();
   } catch (error) {
@@ -701,7 +707,7 @@ async function saveInferredSites(kind){
  const button=$("#save"+key+"Candidates");button.disabled=true;
  try{
   if(kind==="keyword"){
-    const result=await addKeywordSites(entries.map(x=>({name:x.name,template:x.template})), $("#customCategory").value);
+    const result=await addKeywordSites(entries.map(x=>({name:x.name,template:x.template})), "keyword");
     $("#keywordTemplateStatus").textContent="已保存 "+result.added+" 个关键词网站；跳过 "+result.skipped.length+" 个。"+result.skipped.slice(0,3).join("；");
   }else{
     const valid=entries.filter(x=>x.status==="ready"&&x.mode==="url"&&x.template?.includes("{imageUrl}"));
@@ -862,7 +868,7 @@ $("#saveBookmarkSites").addEventListener("click",async event=>{
       }catch(error){errors.push(entry.name+"："+error.message);}
     }
     if(!valid.length){$("#bookmarkStatus").textContent="没有有效搜索模板。普通书签请在主面板 → 全球视觉资源工作台 → 资源库追加导入。"+errors.slice(0,3).join("；");return;}
-    const result=await addKeywordSites(valid,$("#bookmarkCategory").value);
+    const result=await addKeywordSites(valid,"keyword");
     $("#bookmarkStatus").textContent=`已保存 ${result.added} 个，去重/跳过 ${result.skipped.length} 个，模板无效 ${errors.length} 个。`+
       (errors.length?" "+errors.slice(0,3).join("；"):"");
   }catch(error){$("#bookmarkStatus").textContent="保存失败："+String(error.message||error);}
@@ -1030,7 +1036,7 @@ async function removeKeywordGroup(path){
  }));
 }
 function isKeywordBuiltinId(id){
- return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword","design"].includes(engine.category));
+ return builtinManagementCatalog().some(engine=>engine.id===id&&["reverse","keyword"].includes(JingSouResourceCategoryMigration.canonicalCategory(engine.category)));
 }
 function keywordGroupCatalog(){
  return [...ENGINE_CATALOG,...customEngines,
@@ -1117,8 +1123,8 @@ function managedSiteCards(sites) {
  });
 }
 function managedSiteModeLabel(engine) {
- const categories=new Set((engine._members||[engine]).map(x=>x.category));
- return [["keyword","关键词找图"],["design","设计素材"],["reverse","以图搜图"]].filter(([k])=>categories.has(k)).map(([,v])=>v).join(" / ");
+ const categories=new Set((engine._members||[engine]).map(x=>JingSouResourceCategoryMigration.canonicalCategory(x.category)));
+ return [["keyword","关键词搜索"],["reverse","以图搜图"]].filter(([k])=>categories.has(k)).map(([,v])=>v).join(" / ");
 }
 function managedSiteGroupNote(engine){
  return engine._groupConflict?" · 旧分组冲突，移动可同步":engine._partialGroup?" · 部分入口未分组，移动可同步":"";
@@ -1139,7 +1145,7 @@ function renderSitePalette(){
  const text=$("#sitePaletteSearch").value.trim().toLocaleLowerCase();
  const category=$("#sitePaletteCategory").value;
  const filtered=all.filter(engine=>
-   (category==="all"||(engine._members||[engine]).some(x=>x.category===category))&&
+   (category==="all"||(engine._members||[engine]).some(x=>JingSouResourceCategoryMigration.canonicalCategory(x.category)===category))&&
    (!text||(engine._members||[engine]).some(x=>x.name.toLocaleLowerCase().includes(text)))
  );
  $("#sitePaletteCount").textContent="（"+filtered.length+"/"+all.length+"）";
@@ -1221,7 +1227,7 @@ function builtinManageRows(){
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review",regionTrial=e.regionCandidate===true;
   const stateMatch=filter==="all"||(filter==="deleted"&&removed)||(filter==="pending"&&!removed&&pending)||(filter==="region"&&!removed&&!pending&&regionTrial)||(filter==="formal"&&!removed&&!pending)||(filter==="active"&&!removed);
   const haystack=[e.name,e.id,e.region,e.kind,e.candidateKind,e.registryStatus,e.evidence,e.note,e.home,e.source,keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" ").toLowerCase();
-  return stateMatch&&(category==="all"||e.category===category)&&(!query||haystack.includes(query));
+  return stateMatch&&(category==="all"||JingSouResourceCategoryMigration.canonicalCategory(e.category)===category)&&(!query||haystack.includes(query));
  });
 }
 async function openManagedEngineUrl(value,label){
@@ -1275,9 +1281,10 @@ function renderBuiltinManager(){
   const info=document.createElement("span");info.className="builtin-manage-info";
   const name=document.createElement("span");name.textContent=e.name+" · "+e.id;name.className="builtin-manage-name";name.title=name.textContent;info.append(name);
   const removed=jingsouEngineDeleted(e,hiddenEngineKeys),pending=e.registryStatus==="pending-review",regionTrial=e.regionCandidate===true;
-  const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索",design:"图库 / 设计素材"};
+  const categoryLabels={reverse:"以图搜图",keyword:"关键词 / 商品搜索"};
   const scope=document.createElement("small");scope.className="builtin-manage-category";
-  scope.textContent=[categoryLabels[e.category]||e.category||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
+  const category=JingSouResourceCategoryMigration.canonicalCategory(e.category);
+  scope.textContent=[categoryLabels[category]||"未分类",e.region||"",keywordBuiltinGroups[e.id]||"未分组"].filter(Boolean).join(" · ");info.append(scope);
   if(pending){
    const detail=document.createElement("small");detail.className="builtin-manage-evidence";
    const labels={"provider-doc":"官方文档","mobile-doc":"移动端文档","community-list":"第三方目录线索"};
@@ -1429,14 +1436,20 @@ async function saveBrandState(nextBrands,nextPreferred,preferredOrder=null,prefe
  try{
   await navigator.locks.request("jingsou-custom-engines",async()=>{
    const saved=await chrome.storage.local.get(["reverseEngineOrder","reverseBrandOrder","customEngines","enabled"]);
-   const live=[...ENGINE_CATALOG,...(saved.customEngines||[])].filter(e=>e.category==="reverse");
+   const canonicalSettings=JingSouResourceCategoryMigration.normalizeSettings({
+    customEngines:Array.isArray(saved.customEngines)?saved.customEngines:[],
+    enabled:saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{}
+   });
+   const canonicalCustomEngines=canonicalSettings.customEngines||[];
+   const live=[...ENGINE_CATALOG,...canonicalCustomEngines].filter(e=>JingSouResourceCategoryMigration.canonicalCategory(e.category)==="reverse");
    const actual=JingSouReverseOrder.normalize(saved.reverseEngineOrder,live);
    const savedBrands=JingSouReverseBrand.normalize(saved.reverseBrandOrder);
    if(JSON.stringify(savedBrands)!==JSON.stringify(reverseBrandOrder))throw Error("品牌顺序已变化，请重新操作");
    if(!JingSouReverseOrder.same(expected,actual))throw Error("引擎列表或地区顺序已变化，请重新操作");
    normalized=preferredOrder?JingSouReverseOrder.normalize(preferredOrder,live):JingSouReverseBrand.flatten(live,actual,brands);
    preferred=preferredReverseEnginesFor(normalized,brands,live);
-   const nextEnabled={...(saved.enabled&&typeof saved.enabled==="object"?saved.enabled:{keyword:[],design:[],reverse:[]})};
+   const migratedEnabled=canonicalSettings.enabled||{};
+   const nextEnabled={...migratedEnabled};
    nextEnabled.reverse=Array.isArray(nextEnabled.reverse)?[...nextEnabled.reverse]:[];
    if(preferredEngineId&&!nextEnabled.reverse.includes(preferredEngineId))nextEnabled.reverse.push(preferredEngineId);
    await chrome.storage.local.set({reverseBrandOrder:brands,preferredReverseEngines:preferred,reverseEngineOrder:normalized,...(preferredOrder?{enabled:nextEnabled}:{})});
@@ -1830,7 +1843,10 @@ function render() {
       }
       const heading=document.createElement("summary");
       heading.tabIndex=0;
-      heading.textContent=path+"（"+items.length+"）";
+      const groupCategories=[...new Set(items.map(item=>JingSouKeywordGroupOrder.categoryOf(item)).filter(Boolean))];
+      const categoryLabels={reverse:"以图搜图",keyword:"关键词搜索"};
+      const categoryPrefix=groupCategories.length?groupCategories.map(category=>categoryLabels[category]).join(" + "):"搜索网站";
+      heading.textContent=categoryPrefix+" · "+path+"（"+items.length+"）";
       heading.title="分组管理栏 · 可将搜索引擎图标拖放到这里";
       folder.append(heading);
       if(list==="#customList"){
@@ -1884,7 +1900,7 @@ function render() {
       }
       const siteTiles=document.createElement("div");
       siteTiles.className="group-site-tiles";
-      siteTiles.append(...items.map(engine=>{
+      const renderSiteTile=engine=>{
         const row=engine._builtin?
           document.createElement("div"):
           makeItem(engine.name,engine.template||engine.home,()=>
@@ -1918,7 +1934,17 @@ function render() {
           row.append(move);
         }
         return row;
-      }));
+      };
+      const formalItems=items.filter(engine=>engine.registryStatus!=="pending-review");
+      const pendingItems=items.filter(engine=>engine.registryStatus==="pending-review");
+      siteTiles.append(...formalItems.map(renderSiteTile));
+      if(pendingItems.length){
+        const separator=document.createElement("div");
+        separator.className="group-candidate-separator";
+        separator.setAttribute("role","separator");
+        separator.textContent=formalItems.length?"| 待测试候选 |":"待测试候选";
+        siteTiles.append(separator,...pendingItems.map(renderSiteTile));
+      }
       folder.append(siteTiles);
       host.append(folder);
     }

@@ -3,6 +3,7 @@ const old={},now={};vm.createContext(old);vm.createContext(now);vm.runInContext(
 const rows=JSON.parse(fs.readFileSync('LICENSES/ENGINE-ICON-PROVENANCE.json'));const paths=new Set(rows.map(x=>x.runtime_path));const additions=new Map(rows.flatMap(r=>(r.engine_ids||[]).map(id=>[id,r.runtime_path])));let covered=0,retained=0,added=0;
 const expectedCatalog=rows=>{
  const out=JSON.parse(JSON.stringify(rows)).map(e=>{
+  if(['3d66','jjkjnet','znzmo-3d','znzmo-su','znzmo-cad','znzmo-picture'].includes(e.id))e.category='keyword';
   if(e.id==='yandex-kz')e.home='https://yandex.kz/images/';
   if(e.id==='yandex-tr'){e.home='https://yandex.com.tr/gorsel/';e.template='https://yandex.com.tr/gorsel/search?rpt=imageview&img_url={imageUrl}';}
   if(e.id==='yandex-ge'||e.id==='yandex-ge-images'){

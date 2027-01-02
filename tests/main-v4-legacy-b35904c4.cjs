@@ -19,7 +19,7 @@ assert.equal(partial.length,2);
 const google=partial.find(c=>c.id==="google-images");
 assert.equal(google.groupPath,"外网搜索");
 assert.ok(google._partialGroup);
-assert.equal(ctx.managedSiteModeLabel(google),"关键词找图 / 以图搜图");
+assert.equal(ctx.managedSiteModeLabel(google),"关键词搜索 / 以图搜图");
 const conflict=ctx.managedSiteCards(sample.map(e=>({...e,groupPath:e.id==="google-images"?"A":e.id==="google-lens"?"B":""}))).find(c=>c.id==="google-images");
 assert.ok(conflict._groupConflict);
 assert.equal(conflict.groupPath,"A");

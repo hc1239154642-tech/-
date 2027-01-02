@@ -1,3 +1,35 @@
+## 2027-01-02｜A1–A6 第六轮：Retry helper 作用域与 Guard 列表修复
+
+- **精确失败证据**：admission run `53287241100` 在 `tests/main-v4-retry-final-write-fence.cjs` 报告 8/12 PASS；失败原因 `isKeywordSearchCategory is not defined`。同时 Guard 在 Python line 1707 因 engines.js tests 列表缺逗号触发 SyntaxError。
+- **Retry 夹具修复**：把生产 `isKeywordSearchCategory` helper 放入 `engineRunContextHelpers` 的同一函数作用域；retry/safeRetry 片段不再重复声明 helper。保留真实 retry 生产代码与全部 12 个场景断言。
+- **Guard 修复**：修复 engines.js tests 列表分隔符；workflow-syntax-audit.yml pin 对齐当前 Blob，并将其 before identity 绑定到 clean base 的 `ce55ba...`；retry-final-write-fence 测试 pin 更新到新 Blob。
+- **验证边界**：ABCD R6 在该 run 中已实际报告 13/13 PASS；本轮 retry 修复和 Guard 修复尚未在新 HEAD 运行。之前的 run 被后续提交取消，CJS full report 缺失，不计为通过。
+
+## 2027-01-02｜A1–A6 第五轮：完整候选来源分类集合
+
+- **精确失败证据**：admission run `53286521242` 在 A1 matrix recompute 失败；`visual-v4/candidates.js` 与研究目录并非同一套 kind taxonomy。
+- **完整来源枚举**：研究候选目录的原始 kind 集合为 `reverse/stock/api/product/design/semantic/manual`；视觉候选目录另包含 `reverse/product/api/semantic`。此前 allowlist 漏掉 stock/design，导致审计目录装载失败。
+- **修正**：engine registry 的 source-kind allowlist 更新为七种完整来源值。它只校验研究来源元数据，不将 stock/design 变成业务分类；所有 40 pending rows 仍由 PENDING_CATEGORY_BY_ID 映射到 reverse/keyword，未知来源 kind 仍 fail-closed。
+- **审计指纹**：A1 JSON matrix 与 Markdown source blob 引用同步更新为新的 engine-registry SHA；A1 原始分类统计、105+40 管理目录边界和 Dreamstime keyword 例外保持不变。
+- **状态**：该修正待下一轮 exact-head CI；不得将上一轮失败 run 视为通过。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
+## 2027-01-02｜A1–A6 第四轮：候选 kind 全量枚举与审计源指纹同步
+
+- **精确失败证据**：admission run `53286167473`，head `6502caf38106eb5aef2d6954a6890bbce9fa8b42`；A1 matrix recompute 失败。回查 `visual-v4/candidates.js` 的原始候选 tuples，确认候选 kind 不仅有 reverse/semantic/manual，还包含 product 与 api。
+- **源修正**：engine registry 候选 kind allowlist 扩展为 `reverse/product/api/semantic/manual`；未知 kind 仍 fail-closed。该校验覆盖 50 个来源候选，不把候选状态变为正式可执行。
+- **审计同步**：A1 生成器读取 engine-registry Blob 身份，故本轮同时更新 A1 JSON matrix 的 sourceBlobs.engine-registry.js 与 Markdown 报告对应 Blob 引用；保留原 A1 baseline commit、历史 design 分类与 6 项迁移证据，不改写历史事实。
+- **状态**：新 allowlist、A1 matrix/report 与 Guard pin 已生成待提交 Blob；需下一轮 exact-head CI 验证。Windows Chrome、真实站点与 TEST-ONLY 包继续 NOT_RUN / NOT_BUILT。
+
+## 2027-01-02｜A1–A6 第三轮交叉回归修复
+
+- **精确失败证据**：Main V4 admission run `53285138143`，PR head `54b849a07c728488dde9e5d81cb8bcbc67e9ef38`。首轮 A1 matrix recompute PASS；本轮失败点包括 A3 local import fixture 的跨 realm plain-object 判定、104 引擎弹窗计数断言漂移、候选 kind 未 fail-closed、旧 popup 候选注册断言、搜索结果 readiness 断言边界、管理器仍选择 legacy design 类别、IMU 候选仍产出第三类 design，以及 Guard 列表语法错误。
+- **A3 事务**：group-settings-transfer 的 plain-object 检查改为 realm-neutral object prototype 判定，仍拒绝数组、非对象与自定义原型；避免结构化克隆跨 VM realm 被误判为导入上下文变更。
+- **A1 二域闭环**：IMU discovery 新定义统一写入 keyword；legacy design 输入仍可兼容读取，历史 IMU ID 保持不变。批量候选、正式验证与管理界面均不再产生第三个业务类别。更新 IMU DOM、ABCD-R6、IMU runtime 与 M148D 阶段矩阵断言。
+- **候选安全**：engine registry 对未知候选 kind fail-closed；popup 候选人工测试只打开独立测试标签，不登记正式引擎、不改变 enabled、不进入批量任务。同步更新相关断言。
+- **回归边界**：搜索 readiness 是结果页确认流程，适用于远程 URL 与本地图片；测试按结果页确认次数核验，不把 readiness 误判为本地上传专属。弹窗统计测试改为验证生产目录 reduce 与正式/候选隔离文案。
+- **Guard**：修复 keyword-group-order test list 的语法，并同步 group transfer、registry、IMU discovery、A3/A5、104 parity、popup/DOM 相关精确 Blob pins。
+- **状态**：以上改动已生成待提交 Blob；尚未在新的 exact HEAD 运行。Windows Chrome 真实站点、崩溃恢复实机、TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ## 2026-12-31｜RESOURCE-CATALOG-TWO-DOMAIN-A5-A6-CONTINUATION
 
 - **基线**：repo `hc1239154642-tech/-`；main/base `64997177b5685fe3af473f94c54eabbcea3ce8be`；integration branch `fix/resource-catalog-two-groups-20261231-clean`；该分支持续接收 A1–A6 同一批成果，禁止重置/覆盖。
@@ -4638,6 +4670,44 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+### 2027-01-02｜第三轮修复准备（以 run 53283554888 为依据）
+
+- exact-HEAD CJS run 53283554888 的 A5 专项测试已 PASS；A3 的 storage context fixture 仍失败，已改为显式 vm.createContext + vm.runInContext，确保读回对象和被测模块处于同一 realm。
+- runLiveSearch / retry / batch 的隔离测试切片原先以 ensureKeywordResultRoute 作为 helper 结束标记，但该标记位于 helper 之前，导致 slice(-1) 把后台事件监听器整段带入测试。统一改为 getSettings 作为 helper 结束边界。
+- A5 搜索/重试回归 fixture 仍需在下一轮确认；重试生成器的 chrome 依赖已通过显式 stub 注入，gallery late-error 测试等待队列也改为处理预期拒绝。
+- popup 统计断言、候选 review 文案和 host-permission 断言按当前实际实现修订；A3/A5 测试、A1 matrix 和 Guard pins 同步更新。
+- 下一轮 exact-HEAD CJS / A5 专项 / Guard / DOM 测试尚未运行；不得将本轮修复当成通过。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
+### 2027-01-02｜第二轮 exact-HEAD 回归诊断
+
+- HEAD: 1f5ba04dd9d62750e8f5ebca363847189651bb87；Actions run 53281971984。
+- A1 source audit 已 PASS；完整 CJS 仍有 16 项失败；A5 专项回归与 Guard 未通过，故不能推进到验收通过。
+- 诊断出 A5 后台缺少全局 isKeywordSearchCategory helper；search-continuation 内部 const 不会向 background 全局暴露。后台现补齐兼容 helper，并把 persistResourceCategoryMigration 放在 getSettings 之后、onInstalled 之前，确保函数切片与 startup migration 的顺序一致。
+- A3/A5 测试 storage stub 的外层对象也必须来自同一 VM realm；只 clone 内层值仍会触发 GROUP_IMPORT_CONTEXT_CHANGED / INVALID_BUILTIN_GROUPS。
+- 旧候选类别与两域测试仍有若干断言需更新；host permission、候选 review 文案、popup category counts 和 group-order legacy fixture 正在按真实源码调整。
+- 本轮修复尚未执行下一轮 Actions；所有测试仍待精确 HEAD 复验。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
+### 2027-01-02｜A1–A6 集成回归修复轮次
+
+- **回归证据**：首轮 exact-HEAD CJS run 53280045798（merge checkout 84b7dff6742c73879b680de372df1c66c4976b57）出现 32 项失败；主要分为历史 design→keyword 迁移证据未更新、测试 VM 跨 realm fixture、独立函数切片漏载 isKeywordSearchCategory、旧工作流断言、图库迟到错误预期，以及 A1 audit 在 A2 已迁移源上未保留历史分类。
+- **源码修复**：后台增加串行、回读确认的 persistResourceCategoryMigration，在 getSettings、install/update、startup 读取前执行；旧 design 仍兼容读取，但只写入 reverse/keyword 两个业务域。
+- **A1 审计修复**：A1 audit generator 从上一版矩阵读取原始类别，避免 A2 canonicalization 后将六条历史 design 记录误判为原始 keyword；同步重建 105 条矩阵与审计报告 source Blob 引用。
+- **回归修复**：A3/A5 VM storage fixture 改为同 realm structured-clone 语义；批量/续采/恢复测试加载生产分类 helper；旧 design 测试改为验证迁移后 keyword，不再要求第三个业务分类；CSV 规则与阶段矩阵同步。
+- **Guard**：本轮改动文件均更新 exact Blob pin；新增缺少 pin 的专项回归脚本自 pin。A3/A5 test 和 A5 动态报告保持可追溯。
+- **状态**：上述改动尚待第二轮 exact-HEAD CI 实际运行；不能提前标记 PASS。Windows Chrome、真实站点、TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
+### 2027-01-02｜A1–A6 FINAL INTEGRATION CONTINUATION
+
+- **集成候选**：`integrate/resource-catalog-two-groups-a1-a6-final-20270102`；本轮起始 HEAD `c98cddb3141dab7e1533d2b9e47541fdc83b499b`；授权 clean 基线 `0319c63a91b15dfe364bdec57c9e02cb894029f6`。当前分支保持 0 behind，未修改 main、未强推、未重置任何专业分支。
+- **A1–A5 归集**：A1 审计矩阵/报告保留；A2 资源分类迁移、候选 28 reverse / 12 keyword、历史 design 兼容；A3 设置/分组/迁移 helper；A4 popup 两分类和候选隔离；A5 gallery、background、route guard、continuation 与 review-only candidate panel 已进入同一候选 tree。
+- **A6 本轮新增**：加入 `tests/a5-two-domain-task-chain.cjs`；Guard 补齐 A2/A3/A4/A5 源码及测试 Blob pin；admission workflow 允许本批 PR 目标 clean 分支，并纳入 A3/A5 专项测试；增加 A5 动态报告。
+- **源码与测试身份**：A3 test `c70b6390ed9c249f9891f494aacf4baf4f2ebfaa`；A5 test `b64e0fa3ffa29e80039ec8f063ed914de21ead25`。Guard、workflow 与活动台账均在本次集成提交中绑定。
+- **自动化状态**：本轮新增测试已接入工作流，但尚未收到新精确 HEAD 的 Actions 回执；Guard self-test、完整 CJS differential、Chromium/DOM、workflow syntax 均 PENDING CI，当前不可标 PASS。
+- **真实宿主状态**：Windows Chrome、真实外部站点、真实旧配置升级/重启、人工候选网站逐项核验均 NOT_RUN；TEST-ONLY 包 NOT_BUILT；公开发布 BLOCKED。
+- **功能守恒**：正式 reverse/keyword 两域保持分离；候选保持 pending-review / disabled / non-executable；图库左侧分组与搜索模式入口保留；不得将模拟或静态探针提升为实机结论。
+- **后续动作**：以本轮提交精确 HEAD 建立 PR 触发 CI；修复任何真实失败并重跑受影响域和完整门禁；自动化通过后才制作单层 TEST-ONLY 包，仍需真实 Windows Chrome/站点验证后再决定是否进入下一发布门禁。
+- **NEW_ANTI_PATTERN**：NONE。
+
 ## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
 - **2026-12-31｜本批最终自动化闭环记录（PR #114，已验证源码 HEAD `37d681b46bb1f98cb172a86c90555a7008ccf155`）**：Main V4 Run `52886805923` SUCCESS（38/38 步骤）；Download Evidence Run `52886805837` SUCCESS（Seven-page UI/DOM 22/22、download-evidence 24/24）；Workflow Syntax Run `52886805812` SUCCESS（actionlint 6/6）。以上三条工作流均绑定同一 PR source HEAD。CJS 差分在实际 PR merge checkout `4996127ac0253bd2138a815ce993ba3aa3227acc` 完成：394/394 PASS、0 FAIL、0 missing；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167，所有失败分类为 0；`kz-native-host-protocol.cjs` 单项明确委派为 `optional-native-host-not-built`，未冒充 Native Host 实测。Python DOM 报告 20/20，Native Chromium history log 22/22；Main V4 Native Chromium 文件身份、B06 资源中心/图库任务切换围栏、图库八动作、Yandex 入口歧义/选择器等均通过。证据 Artifact：CJS `18297892569`（SHA-256 `adcef2d96d3b952b26d78115895aa54f4f76ca6da72617875581eabe2f9887ca`）；Main V4 `18297793481`（SHA-256 `d14e13ff623f5426e5f11fe53fbdf05faf12086d0c5e52473b76a9a2c6067a31`）；Seven-page UI/DOM `18296664859`（SHA-256 `e4219f68735de45df5df1d2ec9d0d32fefa8d3e9e13814d5cba3791bd9f6d0ab`）。PR #114 保持 OPEN / 可合并但尚未合并；main 仍为 `46c46e218586a09034c43e53efab82bda5741ce5`，PR #111 仍为 `69ee04c3de5b0b36071b65fd5ce27d0ec937438e`，PR #113 仍为 `d56c039353eb34469f5eb8ef2b3a3ba804955c33`。Windows Chrome 实机安装/Native Host、Yandex KZ/TR 真实网站文件选择与网站接收回执均保持 `NOT_RUN`；离线 Chromium 或 FILE_SET 不提升为实站通过；本批未生成安装包。
 - **2026-12-31｜CJS 测试匹配器二次修正**：PR #114 HEAD `556645d9d8802c8735c3d41e765569da8217b55a` 的复测仍为 393/394；复核确认 `main-v4-engine-open-publisher-joint.cjs` 使用完整 `gallery.js` 源码，失败不是截取范围问题，而是新增正则把 `\s/\S` 额外转义，导致 handler 匹配返回 null。现把模式恢复为正确的 `[\s\S]*?`，保留前一轮增加的五项安全契约断言；该修正仅改测试与 Guard pin，随后对新 SHA 重新完整复测。

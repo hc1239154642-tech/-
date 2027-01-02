@@ -7,6 +7,7 @@ async function exercise(G,B,A){
  const E={id:'bing-visual',name:'Bing',mode:'assist',category:'reverse'};
  const base=()=>({taskId:'task-001',taskCreatedAt:1,sourceImage:'data:image/png;base64,AA==',searchValue:'old',rotationDraft:null,engineSourceOverrides:{},rotationBusy:false,engineCategory:'reverse',images:[],running:false});
  const deferred=()=>{let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return {promise,resolve,reject}};
+ const normalizeGalleryTaskCategory=cut(G,"function normalizeGalleryTaskCategory(","\nfunction inferEngineCategory(");
  const retryHelpers=new Function(cut(B,'function isGalleryRetryGeneration(','async function retryGalleryEngineOnce(')+'\n'+cut(B,'const galleryRetryKey=','function markGalleryRetryCancelled(')+'\nreturn {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches,galleryRetryKey,galleryRetryGroupKey};')();
  for(const variant of ['unchanged','generation','task','source','query','override','late-response','late-error'])await t('retry '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},gate=deferred(),response=deferred(),messages=[],ui={};
@@ -16,7 +17,7 @@ async function exercise(G,B,A){
   const syncGalleryCommandButtons=compile(cut(G,'function syncGalleryCommandButtons(snapshot){','// RC5.2:'),'syncGalleryCommandButtons',{$});
   const queueSource=cut(G,'const galleryRetryQueue=JingSouGalleryRetryQueue.create({','let engineClickTimer = null;');
   const galleryRetryQueue=compile(queueSource,'galleryRetryQueue',{JingSouGalleryRetryQueue:require('../gallery-retry-queue.js'),state,$,chrome,syncGalleryCommandButtons});
-  const fn=compile(cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
+  const fn=compile(normalizeGalleryTaskCategory+"\n"+cut(G,'async function retryEngine(','function refreshGalleryTextFilterState('),'retryEngine',{galleryRetryQueue,state,$,isCustomReverseEngine:()=>false,galleryRetryValue:()=>gate.promise,asGalleryUploadEngine:x=>x,alert:()=>{},chrome});
   const run=fn(E);
   if(variant==='generation')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
@@ -25,8 +26,8 @@ async function exercise(G,B,A){
   if(variant==='override')state.engineSourceOverrides[E.id]={dataUrl:'different'};
   gate.resolve('image');await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
-  if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
-  await run;await galleryRetryQueue.waitForIdle('task-001',1);
+  if(variant==='late-error'){response.promise.catch(()=>{});response.reject(Error('old failure'));}else response.resolve({ok:true,count:3});
+  if(variant==='late-error')await run.catch(()=>{});else await run;if(variant==='late-error')await galleryRetryQueue.waitForIdle('task-001',1).catch(()=>{});else await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
   A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
   if(variant==='unchanged')A.ok(summary.textContent.includes('3'));
@@ -39,21 +40,21 @@ async function exercise(G,B,A){
   if(variant==='generation'||variant==='late-error')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
   if(variant==='source')state.sourceImage='different';
-  if(variant==='late-error'){summary.textContent='new';gate.reject(Error('old failure'));}
+  if(variant==='late-error'){summary.textContent='new';gate.promise.catch(()=>{});gate.reject(Error('old failure'));}
   else gate.resolve({angle:90,dataUrl:'rotated'});
-  await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
+  if(variant==='late-error')await run.catch(()=>{});else await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
   if(variant==='late-error')A.equal(summary.textContent,'new');
  });
  for(const variant of ['unchanged','generation','second-response-generation','second-response-task','late-error','cancel-selection'])await t('existing collection '+variant,async()=>{
   const state=base(),summary={textContent:'initial'},first=deferred(),second=deferred(),messages=[],set=new Set();
-  const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
+  const fn=compile(normalizeGalleryTaskCategory+"\n"+cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,isCustomReverseEngine:()=>false,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
   const run=fn(E,false);
   if(variant==='generation'){state.taskCreatedAt=2;summary.textContent='new';}
-  if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.reject(Error('old error'));}
+  if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.promise.catch(()=>{});first.reject(Error('old error'));}
   else first.resolve({needsSelection:true,candidates:[{tabId:7,title:'one',label:'one'}]});
   await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('second-response-')){if(variant.endsWith('task'))state.taskId='new-task';else state.taskCreatedAt=2;summary.textContent='new';}
-  second.resolve({ok:true,count:3,added:1});const result=await run;
+  second.resolve({ok:true,count:3,added:1});let result;try{result=await run;}catch(error){if(variant!=='late-error')throw error;}
   const expected=['unchanged','second-response-generation','second-response-task'].includes(variant)?2:1;
   A.equal(messages.length,expected);A.equal(set.size,0);
   if(variant==='unchanged')A.equal(result,true);

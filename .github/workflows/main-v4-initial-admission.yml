@@ -1,7 +1,7 @@
 name: Main V4 initial integration admission
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/resource-catalog-two-groups-20261231-clean]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231' || github.ref_name == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.ref_name == 'fix/resource-catalog-two-groups-20261231-clean')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231' || github.event.pull_request.head.ref == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.event.pull_request.head.ref == 'fix/resource-catalog-two-groups-20261231-clean') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231' || github.ref_name == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.ref_name == 'fix/resource-catalog-two-groups-20261231-clean' || github.ref_name == 'integrate/resource-catalog-two-groups-a1-a6-final-20270102')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231' || github.event.pull_request.head.ref == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.event.pull_request.head.ref == 'fix/resource-catalog-two-groups-20261231-clean' || github.event.pull_request.head.ref == 'integrate/resource-catalog-two-groups-a1-a6-final-20270102') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -31,6 +31,8 @@ jobs:
           node tests/main-v4-gallery-source-console-catalog.cjs
           node tests/main-v4-engine-open-publisher-joint.cjs
           node tests/main-v4-historical-gallery-keyword.cjs
+          node tests/a3-settings-group-migration.cjs
+          node tests/a5-two-domain-task-chain.cjs
       - name: Restore exact upstream IMU test fixture (not runtime or artifact)
         if: success() || failure()
         run: |
@@ -44,39 +46,86 @@ jobs:
           test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
           test "$(wc -c < "$tmp")" -eq 3762201
           install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
-      - name: Detail-page collection and cross-engine provenance regression
-        run: |
-          node tests/diagnostic-bugchain.cjs
-          node tests/page-image-details.cjs
-          node tests/page-image-extraction.cjs
-          node tests/google-image-source-gallery-chain.cjs
-          node tests/cross-engine-source-provenance.cjs
-          node tests/r15-s63-r12-site-pagination-policy.cjs
-          node tests/v4-abcd-r6.cjs
-          node tests/gallery-retry-queue.cjs
-          node tests/global-search-task-manager.cjs
-          node tests/multi-engine-task-runtime.cjs
-          node tests/main-v4-concurrent-engine-recovery.cjs
-          node tests/main-v4-task-download-chain.cjs
-          node tests/main-v4-download-verification-atomic-joint.cjs
-          node tests/quality-core-sha256.cjs
-          node tests/download-disk-evidence.cjs
-          node tests/cross-module-storage-download-regression.cjs
-          node tests/main-v4-retry-final-write-fence.cjs
-          node tests/wf-hd-background.cjs
-          node tests/main-v4-gallery-retry-generation.cjs
-          node tests/main-v4-visual-entry-completeness.cjs
-          node tests/main-v4-visual-upload-recovery.cjs
-          node tests/visual-score-v3.cjs
-          node tests/main-v4-reverse-engine-order-sync.cjs
+      - name: Diagnostic BugChain privacy and Google upload evidence
+        run: node tests/diagnostic-bugchain.cjs
+      - name: Detail-page candidate identity and privacy regression
+        run: node tests/page-image-details.cjs
+      - name: Page-image extraction transaction and pagination recovery
+        run: node tests/page-image-extraction.cjs
+      - name: Google image source to gallery chain regression
+        run: node tests/google-image-source-gallery-chain.cjs
+      - name: Cross-engine publisher provenance and retry manifest regression
+        run: node tests/cross-engine-source-provenance.cjs
+      - name: R15 S63 R12 site pagination policy regression
+        run: node tests/r15-s63-r12-site-pagination-policy.cjs
+      - name: ABCD R6 cross-module regression
+        run: node tests/v4-abcd-r6.cjs
+      - name: Gallery retry queue regression
+        run: node tests/gallery-retry-queue.cjs
+      - name: Global search task manager regression
+        run: node tests/global-search-task-manager.cjs
+      - name: Multi-engine task runtime regression
+        run: node tests/multi-engine-task-runtime.cjs
+      - name: Concurrent engine recovery regression
+        run: node tests/main-v4-concurrent-engine-recovery.cjs
+      - name: Task download chain regression
+        run: node tests/main-v4-task-download-chain.cjs
+      - name: Download verification atomic joint regression
+        run: node tests/main-v4-download-verification-atomic-joint.cjs
+      - name: Quality core SHA-256 regression
+        run: node tests/quality-core-sha256.cjs
+      - name: Download disk evidence regression
+        run: node tests/download-disk-evidence.cjs
+      - name: Cross-module storage and download regression
+        run: node tests/cross-module-storage-download-regression.cjs
+      - name: Retry final-write fence regression
+        run: node tests/main-v4-retry-final-write-fence.cjs
+      - name: HD background workflow regression
+        run: node tests/wf-hd-background.cjs
+      - name: Gallery retry generation regression
+        run: node tests/main-v4-gallery-retry-generation.cjs
+      - name: Visual entry completeness regression
+        run: node tests/main-v4-visual-entry-completeness.cjs
+      - name: Visual upload recovery regression
+        run: node tests/main-v4-visual-upload-recovery.cjs
+      - name: Visual score v3 regression
+        run: node tests/visual-score-v3.cjs
+      - name: Unified reverse engine order synchronization regression
+        run: node tests/main-v4-reverse-engine-order-sync.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
-      - name: Validate current HEAD authorized source pins and append-only acceptance ledger
+      - name: Guard standard self-test
         if: success() || failure()
         run: |
-          python tools/main_integration_guard.py --self-test
-          python -O tools/main_integration_guard.py --self-test
-          python tools/main_integration_guard.py HEAD
+          set +e
+          python tools/main_integration_guard.py --self-test > "$RUNNER_TEMP/jingsou-guard-standard.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-standard.log"
+          exit "$rc"
+      - name: Guard optimized self-test
+        if: success() || failure()
+        run: |
+          set +e
+          python -O tools/main_integration_guard.py --self-test > "$RUNNER_TEMP/jingsou-guard-optimized.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-optimized.log"
+          exit "$rc"
+      - name: Guard current HEAD pins and append-only ledger
+        if: success() || failure()
+        run: |
+          set +e
+          python tools/main_integration_guard.py HEAD > "$RUNNER_TEMP/jingsou-guard-head.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-head.log"
+          exit "$rc"
+      - name: Preserve Guard diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-guard-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-guard-*.log
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Replay isolated Alpha4 regression fixture with exact proof objects
         if: success() || failure()
@@ -194,9 +243,10 @@ jobs:
           exit "$failed"
       - name: Four-panel navigation and candidate-to-resource product flow
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: |
-          python tests/main-v4-four-panel-product-dom.py
-          python tests/v4-imu-discovery-dom.py
+        run: python tests/main-v4-four-panel-product-dom.py
+      - name: IMU candidate discovery and registration DOM
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/v4-imu-discovery-dom.py
       - name: Recording pause and current-gallery identity interaction
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |

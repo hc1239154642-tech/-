@@ -2,7 +2,8 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation');
 const src=fs.readFileSync('background.js','utf8');
 const receipts=vm.createContext({});
-vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
+const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function getSettings',categoryHelperStart);
+vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd)+'\n'+src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('function readBatchEngineCheckpoint(')),receipts);
 const e={id:'engine',category:'keyword'},owner={taskId:'task-one',generation:1,index:0,attempt:'attempt-one'};
 function receipt(page,tab,doc,mode){return {[e.id]:{completedPage:page,completedPageTab:tab,completedPageDocument:doc,completedPageMode:mode}};}
 let failed=0,passed=0;
@@ -20,6 +21,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeA
   recordEngineDiagnostic:async()=>{diagnostics++;},releaseCollectorTab:async()=>{release++;},runConcurrent:async(engines,_n,fn)=>{for(const x of engines)await fn(x);}
  });
  vm.runInContext(fs.readFileSync('multi-engine-task-runtime.js','utf8'),ctx);
+ const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function getSettings',categoryHelperStart);A.ok(categoryHelperStart>=0&&categoryHelperEnd>categoryHelperStart,'keyword category helper missing');vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd),ctx);
  const autoStart=src.indexOf('function shouldAutoUploadLocalImage('),autoEnd=src.indexOf('\n}',autoStart)+2;A.ok(autoStart>=0&&autoEnd>autoStart,'upload classifier helper missing');vm.runInContext(src.slice(autoStart,autoEnd),ctx);
  vm.runInContext(src.slice(src.indexOf('function imageVariants('),src.indexOf('// Persistent, privacy-minimized download state.')),ctx);
  vm.runInContext(src.slice(src.indexOf('async function collectBatchImage('),src.indexOf('function waitForTabReady(')),ctx);
@@ -42,7 +44,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeA
  await t('first receipt must establish page one',()=>{A.throws(()=>write({},2,7,'doc1','load-more'));});
  await t('new explicit attempt may use a new tab and first document',()=>{const row=start();write(row,1,8,'doc2','first',{...owner,attempt:'attempt-two'});A.equal(row.pageCheckpoints[0].tabId,8);});
  for(const at of [1,2,3,4])await t('persistence failure '+at+' aborts instead of reporting provider failure or dispatching next engine',async()=>{const f=await fixture(at);await A.rejects(f.result,/TEST_IDB_WRITE_FAILED/);const s=f.stats();A.equal(s.writes,at);A.ok(s.dispatched<=1);A.equal(s.release,s.dispatched);});
- await t('normal two-engine execution remains complete',async()=>{const f=await fixture(-1),r=await f.result;A.equal(r.engineStatuses.engine.status,'done');A.equal(r.engineStatuses.second.status,'done');A.equal(f.stats().dispatched,2);});
+ await t('normal two-engine execution remains complete',async()=>{const f=await fixture(-1),r=await f.result;A.equal(r.engineStatuses.engine.status,'done',JSON.stringify(r.engineStatuses.engine));A.equal(r.engineStatuses.second.status,'done',JSON.stringify(r.engineStatuses.second));A.equal(f.stats().dispatched,2);});
  await t('continuation catches checkpoint exception but task remains failed',async()=>{const f=await fixture(3,{swallow:true});await A.rejects(f.result,/TEST_IDB_WRITE_FAILED/);A.equal(f.stats().writes,3);A.equal(f.stats().dispatched,1);A.equal(f.stats().diagnostics,0);});
  await t('three concurrent collectors drain on fault without a later dispatch or retry',async()=>{const f=await fixture(5,{concurrent:true,total:6});await A.rejects(f.result,/TEST_IDB_WRITE_FAILED/);const s=f.stats();A.equal(s.writes,5);A.ok(s.dispatched<=3);A.equal(s.release,s.dispatched);});
  await t('concurrent success publishes an ordered nondecreasing image snapshot sequence',async()=>{const f=await fixture(-1,{concurrent:true,total:6}),r=await f.result,s=f.stats();A.equal(Object.values(r.engineStatuses).filter(x=>x.status==='done').length,6);A.equal(s.dispatched,6);A.equal(s.release,6);A.ok(s.records.every((x,i)=>!i||x.images.length>=s.records[i-1].images.length));});

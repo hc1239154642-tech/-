@@ -63,12 +63,18 @@ const inferRegion = name => {
   const match = String(name || '').match(/[·・]([^（(]+)/);
   return match ? match[1].trim() : '';
 };
+const previousFormalCategoryById = new Map(
+  (previousMatrix?.formal || []).map(row => [row.id, row.oldCategory])
+);
 const formal = registry.formalCatalog.map(row => ({
+  // A2 canonicalizes historical design IDs to keyword. Preserve A1's
+  // pre-migration category from the previous matrix so the audit still
+  // verifies the migration after the source has already been canonicalized.
   recordClass: 'formal',
   id: row.id,
   name: row.name,
   region: row.region || inferRegion(row.name),
-  oldCategory: row.category,
+  oldCategory: previousFormalCategoryById.get(row.id) || row.category,
   newCategory: row.category === 'design' ? 'keyword' : row.category,
   mode: row.mode || '',
   url: row.template || row.home || '',
@@ -82,7 +88,7 @@ const formal = registry.formalCatalog.map(row => ({
     Array.isArray(sites.defaults?.enabled?.[category]) && sites.defaults.enabled[category].includes(row.id)),
   initialKeywordGroup: sites.defaults?.keywordBuiltinGroups?.[row.id] || '',
   evidence: {
-    basis: row.category === 'design'
+    basis: (previousFormalCategoryById.get(row.id) || row.category) === 'design'
       ? 'ENGINE_CATALOG declares mode=keyword and URL template uses {query}'
       : 'ENGINE_CATALOG category/mode declaration',
     source: 'engines.js'

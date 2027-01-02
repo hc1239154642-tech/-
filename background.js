@@ -90,7 +90,7 @@ async function saveSearchHistory(taskId,engines,value,type,options={}) {
   const thumbnail=hasKeywordReference?await createHistoryThumbnail(options.sourceImage):
     imageSearch?await createHistoryThumbnail(value):"";
   const record={id:taskId,taskId,searchTaskId:JingSouIdentity.searchTaskId(taskId),createdAt:Date.now(),
-    type:hasKeywordReference?"keyword-image":imageSearch?"reverse":type==="design"?"design":"keyword",
+    type:hasKeywordReference?"keyword-image":imageSearch?"reverse":"keyword",
     thumbnail,value:String(value).startsWith("data:")?"本地图片":String(value||"").slice(0,bookmarkSearch?512:240),
     engines:(engines||[]).map(engine=>engine.id).filter(Boolean),
     engineRuns:(engines||[]).filter(engine=>engine?.id).map(engine=>({engineId:engine.id,engineRunId:JingSouIdentity.engineRunId(taskId,engine.id)})),
@@ -1057,7 +1057,7 @@ chrome.permissions?.onRemoved?.addListener(resetSearchClipboardConsent);
 chrome.permissions?.onAdded?.addListener(resetSearchClipboardConsent);
 
 chrome.runtime.onStartup.addListener(async () => {
-  try { await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
+  try { await persistResourceCategoryMigration(); await JingSouF4.ensureDefaultEnabled(); await JingSouF4.activateIfPermitted(); }
   catch(error) { console.warn("F4 启动自动注册失败",String(error?.message||error)); }
   if((await chrome.storage.local.get('searchClipboardOptIn')).searchClipboardOptIn===true)refreshSearchClipboardRules();
   await recoveryStartup;
@@ -1066,7 +1066,12 @@ chrome.runtime.onStartup.addListener(async () => {
   void reconcilePendingDownloadAudits().catch(error=>console.warn('下载账本启动补偿核对失败',String(error?.message||error)));
 });
 
+function isKeywordSearchCategory(category){
+  return category==="keyword"||category==="design";
+}
+
 async function getSettings() {
+  await persistResourceCategoryMigration();
   const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
   return {
     enabled: result.enabled || DEFAULT_ENABLED,
@@ -1076,8 +1081,27 @@ async function getSettings() {
   };
 }
 
+let resourceCategoryMigrationChain=Promise.resolve();
+async function persistResourceCategoryMigration(){
+ const run=async()=>{
+  const current=await chrome.storage.local.get(["enabled","customEngines"]);
+  const patch=JingSouInitialSites.migrateResourceCategories(current);
+  const keys=Object.keys(patch);
+  if(!keys.length)return {changed:false,keys:[]};
+  await chrome.storage.local.set(patch);
+  const readback=await chrome.storage.local.get(keys);
+  for(const key of keys)if(JSON.stringify(readback[key])!==JSON.stringify(patch[key]))throw Error("RESOURCE_CATEGORY_MIGRATION_READBACK_MISMATCH");
+  return {changed:true,keys};
+ };
+ const pending=resourceCategoryMigrationChain.then(run,run);
+ resourceCategoryMigrationChain=pending.catch(()=>{});
+ return pending;
+}
+
+
 chrome.runtime.onInstalled.addListener(async (details) => {
   if(details.reason==="install"||details.reason==="update"){
+    await persistResourceCategoryMigration();
     // Fill absent factory settings on install/update, but migrate only exact
     // untouched factory defaults; customized engine choices/order are preserved.
     await JingSouF4.ensureDefaultEnabled();
@@ -2222,7 +2246,7 @@ async function sequentialCollectSearches(engines, value, groupTitle) {
       await assertDispatchSnapshot([engine]);
       if (index) await chrome.tabs.update(workerTab.id, { url: buildEngineUrl(engine, value), active: false });
       await waitForTabReady(workerTab.id, 16000);
-      if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(workerTab.id,engine,value);
+      if(isKeywordSearchCategory(engine.category))await ensureKeywordResultRoute(workerTab.id,engine,value);
       await waitForProviderReadiness(workerTab.id,engine,{local:false,trusted:false,uploadStartUrl:(await requireCollectorTab(workerTab.id)).url,mode:"live",query:value,isCurrent:async()=>{await assertDispatchSnapshot([engine]);return true;}});
       try {
         const snapshot=await inspectCollectorSnapshot(workerTab.id, engine);
@@ -2276,7 +2300,8 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     if(lensUrl&&location.href!==lensUrl)throw Error("RESULT_CONTEXT_CHANGED");
     const host=location.hostname.toLowerCase();
     // Only interact with recognized image-result engines, never arbitrary pages.
-    const allow=Boolean(expectedHost)&&["keyword","design","reverse"].includes(engineCategory);
+    const normalizedCategory=engineCategory==="design"?"keyword":engineCategory;
+    const allow=Boolean(expectedHost)&&["keyword","reverse"].includes(normalizedCategory);
     const trustedHost=/(^|\.)bing\.com$/.test(host)||/(^|\.)yandex\.(?:com|ru|kz|by|ua|uz|az|ge|md|com\.am|com\.tr)$/.test(host)||host==="ya.ru"||/(^|\.)sogou\.com$/.test(host)||/(^|\.)google\.(?:com|com\.hk|co\.jp|co\.uk|de|fr|ca|com\.au)$/.test(host);
     // Match a configured source, not an arbitrary page or an unrelated host.
     // Some Yandex / Google links redirect to allowed regional result domains.
@@ -2285,7 +2310,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     if(!allow||!(pinterest||sameConfiguredHost||trustedHost&&/^(?:bing|yandex|sogou|google)/.test(engineId)))
       return {advanced:false,reason:"ENGINE_NOT_SUPPORTED"};
     const path=location.pathname.toLowerCase();
-    const resultRoute=(engineCategory==="keyword"||engineCategory==="design")
+    const resultRoute=normalizedCategory==="keyword"
       ? (location.search.length>1||/\/(search|results|pics|images|i)(?:\/|$)/.test(path))
       : pinterest
         ? /^\/(?:lens-search|search|visual-search|lens)(?:\/|$)/.test(path)
@@ -2304,7 +2329,7 @@ async function advanceSearchResultContent(tabId,engine,context={}){
     const bodyText=(document.body?.innerText||"").slice(0,2000);
     if(/captcha|verify you are human|请完成验证|人机验证|访问受限|机器人验证/i.test(bodyText))
       return {advanced:false,reason:"SITE_REQUIRES_VERIFICATION"};
-    const cards=pinterest ? "a[href*='/pin/'] img,[data-test-id=pinWrapper]:has(a[href*='/pin/']):has(img)" : (engineCategory==="keyword"||engineCategory==="design")
+    const cards=pinterest ? "a[href*='/pin/'] img,[data-test-id=pinWrapper]:has(a[href*='/pin/']):has(img)" : normalizedCategory==="keyword"
       ? "img[src],img[data-src],[data-src],[data-original],a.iusc,[data-imgurl],.serp-item"
       : engineId.startsWith("yandex")
         ? ".serp-item,[data-bem],[class*='Cbir'],[class*='cbir']"
@@ -2696,7 +2721,7 @@ async function waitForProviderReadiness(tabId,engine,{local,trusted,uploadStartU
 }
 // A generic readiness probe cannot publish images or infer no-results from an empty read.
 async function waitForAdaptiveSearchPage(tabId,engine,query,entryUrl,budget){
- const text=["keyword","design"].includes(engine.category);
+ const text=isKeywordSearchCategory(engine.category);
  const matches=url=>text?JingSouKeywordRouteGuard.check(engine,url,query).valid:JingSouResultReadiness.resultRoute(engine.id,url);
  let stable=null;
  while(budget.open()){
@@ -2921,8 +2946,9 @@ async function liveCollectSearches(engines, value, groupTitle, sourceImage = "",
   activeLiveSearches.set(key,{opened,running});
   return options.ackOnOpen?opened:running;
 }
+function isKeywordSearchCategory(category){return category==="keyword"||category==="design";}
 async function ensureKeywordResultRoute(tabId,engine,query){
-  if(!["keyword","design"].includes(engine.category))return;
+  if(!isKeywordSearchCategory(engine.category))return;
   const current=await requireCollectorTab(tabId);
   const initial=JingSouKeywordRouteGuard.check(engine,current.url||"",query);
   if(initial.valid)return;
@@ -3459,7 +3485,7 @@ async function runLiveSearch(engines, value, groupTitle, sourceImage = "", keepT
       // page-specific readiness probe but never record timeout as loaded.
       stage = pageLoadCompleted ? "PAGE_LOADED" : "PAGE_LOAD_TIMEOUT_CONTINUED";
       // Slow Lens SPA may expose a valid file input before complete.
-      if(engine.category==="keyword"||engine.category==="design"){
+      if(isKeywordSearchCategory(engine.category)){
         stage="VERIFY_KEYWORD_ROUTE";
         await ensureKeywordResultRoute(workerTab.id,engine,input);
       }
@@ -5038,7 +5064,7 @@ async function resumeRetryCheckpoint(taskId,createdAt,engineId){
      identity.tabId!==tabId||cursor.windowId!==identity.windowId||cursor.groupId!==identity.groupId||
      cursor.documentId!==identity.documentId||cursor.pageUrl!==identity.observedUrl)
     throw Error("RETRY_TAB_IDENTITY_INVALID");
-  const expectedQuery=["keyword","design"].includes(engine.category)&&typeof initial.searchValue==="string"&&initial.searchValue.trim()?initial.searchValue:undefined;
+  const expectedQuery=isKeywordSearchCategory(engine.category)&&typeof initial.searchValue==="string"&&initial.searchValue.trim()?initial.searchValue:undefined;
   const tab=await chrome.tabs.get(tabId).catch(()=>null);
   if(!tab||tab.id!==tabId||tab.windowId!==identity.windowId||tab.groupId!==identity.groupId||
      tab.url!==cursor.pageUrl||tab.pendingUrl||tab.status!=="complete"||
@@ -5247,7 +5273,7 @@ async function retryLiveEngine(engine, taskId, value,lease,rotation=null,created
       throw Error("ORIGINAL_TASK_GROUP_CHANGED");
     groupConfirmed=true;
     await waitForTabReady(tab.id, 25000);
-    if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
+    if(isKeywordSearchCategory(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
     let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
     retryEntryUrl=uploadStartUrl;
     await persistRetryCheckpoint(localImage?"upload-handoff-pending":"result-readiness-pending",{tabId:tab.id,page:1,pageUrl:uploadStartUrl});
@@ -5450,7 +5476,7 @@ async function openBatchItemGallery(message,sender){
   if(!task||task.taskId!==message.taskId||task.createdAt!==message.createdAt||!Number.isSafeInteger(message.index)||row?.index!==message.index||!(imageTask&&/^data:image\//.test(row.sourceImage||"")||keywordTask&&typeof row.sourceImage==="string"&&row.sourceImage.trim()&&row.sourceImage===row.fileName))throw Error("批量图集身份无效");
   const taskId=crypto.randomUUID(),createdAt=Date.now();
   const snapshot={taskId,createdAt,updatedAt:createdAt,pageTitle:task.title+" · "+row.fileName+" · 当前快照",pageUrl:"",engineCategory:"reverse",searchValue:row.sourceImage,sourceImage:row.sourceImage,rotationInfo:row.rotationInfo||null,images:structuredClone(row.images||[]),engineStatuses:structuredClone(row.engineStatuses||{}),running:false,initialSearchRunning:false};
-  if(keywordTask){snapshot.engineCategory=task.engines?.length&&task.engines.every(e=>e.category==="design")?"design":"keyword";snapshot.sourceImage="";snapshot.rotationInfo=null;}
+  if(keywordTask){snapshot.engineCategory="keyword";snapshot.sourceImage="";snapshot.rotationInfo=null;}
   for(const st of Object.values(snapshot.engineStatuses))if(["pending","searching","continuing"].includes(st.status))st.status="interrupted";
   await publishLegacyGallery(snapshot);
   return {taskId,count:snapshot.images.length};
@@ -5580,7 +5606,7 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
     page>previous.page&&(mode==="first"||(mode==="next-link"?doc===previous.documentId:doc!==previous.documentId)))throw Error("批量分页凭证倒退或身份变化");
   let nextUrl=previous?.attempt===attempt&&previous.page===page?previous.nextUrl:undefined;
   if(Object.hasOwn(st,"completedPageNextUrl")){
-   if(!["keyword","design"].includes(engine.category)||!url||typeof st.completedPageNextUrl!=="string"||JingSouSearchContinuation.nextPage(url,[{href:st.completedPageNextUrl,next:true}])!==st.completedPageNextUrl||page>=5)throw Error("批量下一页凭证无效");
+   if(!isKeywordSearchCategory(engine.category)||!url||typeof st.completedPageNextUrl!=="string"||JingSouSearchContinuation.nextPage(url,[{href:st.completedPageNextUrl,next:true}])!==st.completedPageNextUrl||page>=5)throw Error("批量下一页凭证无效");
    if(nextUrl&&nextUrl!==st.completedPageNextUrl)throw Error("批量下一页凭证变化");
    nextUrl=st.completedPageNextUrl;
   }
@@ -5589,7 +5615,7 @@ function commitBatchPageReceipts(row,allEngines,statuses,{taskId,generation,inde
    const proof=st.completedPageReplayProof;
    const prefix=(previous?.attempt===attempt||st.completedPageReplayed===true)&&Array.isArray(previous?.replayProofs)?previous.replayProofs.slice(0,page-1):[];
    const candidate=[...prefix,proof];
-   const eligible=["keyword","design"].includes(engine.category)||engine.category==="reverse"&&st.uploadResultEvidence?.resultEvidenceConfirmed===true&&st.uploadResultEvidence?.writeAttemptEvidence===true&&st.uploadResultEvidence?.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Boolean(JingSouResultReadiness.uploadResumeIdentity(engine.id,url));
+   const eligible=isKeywordSearchCategory(engine.category)||engine.category==="reverse"&&st.uploadResultEvidence?.resultEvidenceConfirmed===true&&st.uploadResultEvidence?.writeAttemptEvidence===true&&st.uploadResultEvidence?.baselineCount===0&&/^[a-f0-9]{64}$/.test(st.uploadSourceDigest||"")&&Boolean(JingSouResultReadiness.uploadResumeIdentity(engine.id,url));
    if(!eligible||proof?.page!==page||proof.mode!==mode||proof.url!==url||typeof proof.digest!=="string"||!/^[a-f0-9]{64}$/.test(proof.digest))throw Error("动态分页凭证无效");
    if(candidate.length===page){if(!JingSouSearchContinuation.validReplayProofs(candidate,url))throw Error("动态分页凭证无效");proofs=candidate;}
    // Mixed explicit-link/dynamic sessions do not have a replayable prefix.
@@ -5608,7 +5634,7 @@ function readBatchEngineCheckpoint(item,engines){
 function batchResumeLinks(item,engines,{taskId,generation,index}){
  const result=new Map();
  for(const e of engines){
-  const textEngine=["keyword","design"].includes(e.category);
+  const textEngine=isKeywordSearchCategory(e.category);
   const imageEngine=e.category==="reverse"&&/^data:image\//i.test(String(item.sourceImage||""));
   if(!textEngine&&!imageEngine)continue;
   const matches=(Array.isArray(item.pageCheckpoints)?item.pageCheckpoints:[]).filter(r=>r?.engineId===e.id&&r.taskId===taskId&&r.generation===generation&&r.index===index&&r.definition===batchEngineDefinition(e));
@@ -5977,7 +6003,7 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       if (!tab?.id) throw new Error("无法创建后台搜索页面");
       await waitForTabReady(tab.id, 25000);await assertEngineCurrent();
       if(resume){if((await requireCollectorTab(tab.id)).url!==resume.url||(uploadReplay?JingSouResultReadiness.uploadResumeIdentity(engine.id,resume.url)!==resume.identity:!JingSouKeywordRouteGuard.check(engine,resume.url,value).valid))throw Error("RESUME_CONTEXT_CHANGED");}
-      else if(["keyword","design"].includes(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
+      else if(isKeywordSearchCategory(engine.category))await ensureKeywordResultRoute(tab.id,engine,value);
       let uploadStartUrl = (await chrome.tabs.get(tab.id).catch(() => ({ url: "" }))).url || "";
       await assertEngineCurrent();
       let uploadSession=null,uploadHandoff;
@@ -6016,10 +6042,10 @@ async function collectBatchImage(engines, value, onProgress, taskId = "",current
       }
       const uploadProofEligible=uploadReplay||Boolean(uploadSession&&uploadSession.snapshot()?.baselineCount===0&&JingSouResultReadiness.uploadResumeIdentity(engine.id,await api.currentUrl(tab.id)));
       const outcome=await JingSouSearchContinuation.collect(tab.id,engine,JingSouUploadResultSession.wrap(api,uploadSession),{
-        maxPages:5,resume:replaying?null:resume,replay:replaying?resume:null,allowReverseReplay:uploadReplay,captureReplayProof:uploadProofEligible||["keyword","design"].includes(engine.category),onDynamic:async()=>{
+        maxPages:5,resume:replaying?null:resume,replay:replaying?resume:null,allowReverseReplay:uploadReplay,captureReplayProof:uploadProofEligible||isKeywordSearchCategory(engine.category),onDynamic:async()=>{
           await assertEngineCurrent();statuses[engine.id]={...statuses[engine.id],dynamicIntent:true};await persistProgress();
         },onNext:async info=>{
-          if(!["keyword","design"].includes(engine.category))return;
+          if(!isKeywordSearchCategory(engine.category))return;
           await assertEngineCurrent();
           const st=statuses[engine.id];
           if(st.completedPage!==info.page||st.completedPageUrl!==info.url||st.completedPageDocument!==info.documentId)throw Error("RESUME_CHECKPOINT_INVALID");

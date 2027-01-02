@@ -42,11 +42,11 @@ for(const engine of catalog){
 }
 const catalogIds=new Set(catalog.map(x=>x.id));
 for(const row of rows)A.ok(catalogIds.has(row.id),'matrix row missing from production catalog: '+row.id);
-A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:45,keyword:54,design:6});
+A.deepEqual(catalog.reduce((o,x)=>(o[x.category]=(o[x.category]||0)+1,o),{}),{reverse:45,keyword:60});
 const popup=fs.readFileSync('popup.js','utf8');
-A.ok(popup.includes('catalogCounts.reverse'),'popup must derive image-search count from production catalog');
-A.ok(popup.includes('catalogCounts.keyword')&&popup.includes('catalogCounts.design'),'popup must distinguish keyword and design engines');
-A.ok(popup.includes('pendingCandidates')&&popup.includes('不计入可用引擎'),'40 review-only candidates must not be counted as formal executable engines');
+A.ok(popup.includes('const catalogCounts=ENGINE_CATALOG.reduce'),'popup must derive category counts from the production catalog');
+A.ok(popup.includes('popupResourceCategory(e)')&&popup.includes('catalogCounts[category]')&&!popup.includes('catalogCounts.design'),'popup must count only reverse and keyword categories');
+A.ok(popup.includes('pendingCandidates')&&popup.includes('与正式资源隔离'),'40 review-only candidates must remain separate from formal execution counts');
 function family(prefix,expected){
  const list=catalog.filter(x=>x.id===prefix||x.id.startsWith(prefix+'-'));
  A.equal(list.length,expected,prefix+' regional entry count');
@@ -162,7 +162,7 @@ A.match(galleryHtml,/<script src="reverse-brand-order\.js"><\/script>/,'gallery 
 A.match(popupSource,/JingSouReverseBrand\.arrangeKeywordEngines/);
 A.match(popupSource,/JingSouReverseBrand\.flatten\(reverseEngines,state\.reverseEngineOrder,state\.reverseBrandOrder\)/,
  'reverse-image popup must apply brand and regional order, not the legacy flat sorter');
-A.match(popupSource,/filter\(engine=>engine\.category==="reverse"\)/);
+A.match(popupSource,/filter\(engine=>popupResourceCategory\(engine\)==="reverse"\)/);
 A.match(popupSource,/state\.reverseBrandOrder/);
 A.match(popupSource,/if\(state\.tab==="reverse"\)/,
  'reverse-image search must render the two engine categories rather than keyword folders');

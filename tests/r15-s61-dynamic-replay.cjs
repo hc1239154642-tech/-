@@ -1,7 +1,8 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation'),G=require('../keyword-result-route-guard');
 const e={id:'test',category:'keyword',template:'https://example.test/search?q={query}'},url='https://example.test/search?q=oak',next=url+'&page=2';
-const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({URL,JingSouSearchContinuation:S,JingSouKeywordRouteGuard:G});vm.runInContext(src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('async function processBatchTask(')),ctx);
+const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({URL,JingSouSearchContinuation:S,JingSouKeywordRouteGuard:G});const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function getSettings',categoryHelperStart);
+vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd)+'\n'+src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('async function processBatchTask(')),ctx);
 let n=0;const pass=x=>console.log('PASS',++n,x);
 const owner={taskId:'t',generation:1,index:0,attempt:'a'},fresh={...owner,attempt:'b'};
 function fixture({change=0,mode='infinite-scroll',link=false,failAdvance=false}={}){
