@@ -10,7 +10,7 @@
 "use strict";
 const SCHEMA="jingsou-site-settings-v2";
 const LEGACY_SCHEMA="jingsou-group-settings-v1";
-const CATEGORIES=["keyword","design","reverse"];
+const CATEGORIES=["keyword","reverse"];
 const REVERSE_BRANDS=["google","bing","yandex","pinterest"];
 const DEFAULT_PREFERRED={google:"google-lens",bing:"bing-visual",yandex:"yandex-kz",pinterest:"pinterest-lens"};
 function brandOfEngineId(id){
@@ -94,7 +94,7 @@ function safeDiscovery(raw,template,category){
  if(source==='imu-domain-r5'){
   // Preserve the observed identity used by the IMU catalog; execution still
   // checks the engine id and exact URL contract. Do not import arbitrary fields.
-  if(category!=='design'||typeof raw.sourceHost!=='string'||!/^[-a-z0-9.]{1,253}$/i.test(raw.sourceHost)||!Number.isSafeInteger(raw.line)||raw.line<1||raw.observedSamples!==2)throw Error('INVALID_IMU_DISCOVERY');
+  if(category!=='keyword'||typeof raw.sourceHost!=='string'||!/^[-a-z0-9.]{1,253}$/i.test(raw.sourceHost)||!Number.isSafeInteger(raw.line)||raw.line<1||raw.observedSamples!==2)throw Error('INVALID_IMU_DISCOVERY');
   if(B.normalizeSearchTemplate(template)!==template)throw Error('INVALID_DISCOVERY_TEMPLATE');
   return {source,sourceHost:raw.sourceHost,line:raw.line,observedSamples:2};
  }
@@ -103,14 +103,28 @@ function safeDiscovery(raw,template,category){
 // Portable settings carry configuration, not locally reviewed execution evidence.
 const LOCAL_LEARNING_FIELDS=['uploadRule','uploadRuleHistory','uploadRuleStatus','activeUploadRuleRevision','uploadRuleReceipt','workflowSource'];
 const hasLocalLearning=e=>!!e&&LOCAL_LEARNING_FIELDS.some(k=>Object.hasOwn(e,k));
+function canonicalResourceSettings(settings){
+ const migration=root?.JingSouResourceCategoryMigration;
+ if(typeof migration?.normalizeSettings==="function")return migration.normalizeSettings(settings);
+ if(Array.isArray(settings?.customEngines)&&settings.customEngines.some(engine=>engine?.category==="design"))
+  throw Error("RESOURCE_CATEGORY_MIGRATION_UNAVAILABLE");
+ const next={...settings};
+ if(settings?.enabled&&Object.hasOwn(settings.enabled,"design")){
+  if(!Array.isArray(settings.enabled.design))throw Error("ENABLED_CATEGORY_STORAGE_INVALID");
+  if(settings.enabled.design.length)throw Error("PENDING_CANDIDATE_REGISTRY_UNAVAILABLE");
+  next.enabled={...settings.enabled};delete next.enabled.design;
+ }
+ return next;
+}
 function safeCustom(e,localExport=false){
  if(!localExport&&hasLocalLearning(e))throw Error("学习上传证据不能通过分组配置导入，请在学习台重新核验");
  if(e?.uploadFlow!==undefined)throw Error("复杂上传规则须在学习器重新核验，不允许由分组设置导入或静默降级");
  if(!plain(e))throw Error("INVALID_CUSTOM_ENGINE");
- const category=CATEGORIES.includes(e.category)?e.category:null;
+ const canonical=e.category==="design"?canonicalResourceSettings({customEngines:[e]}).customEngines[0]:e;
+ const category=CATEGORIES.includes(canonical.category)?canonical.category:null;
  if(!category)throw Error("INVALID_ENGINE_CATEGORY");
- const output={id:id(e.id),name:label(e.name,120),category,mode:e.mode==="assist"?"assist":e.mode==="url"?"url":"keyword",
- color:/^#[0-9a-fA-F]{6}$/.test(e.color||"")?e.color:"#64748b"};
+ const output={id:id(canonical.id),name:label(canonical.name,120),category,mode:canonical.mode==="assist"?"assist":canonical.mode==="url"?"url":"keyword",
+ color:/^#[0-9a-fA-F]{6}$/.test(canonical.color||"")?canonical.color:"#64748b"};
  if(category!=="reverse"){
   output.mode="keyword";output.template=validTemplate(e.template,category);
  }else{
@@ -129,8 +143,8 @@ function safeCustom(e,localExport=false){
    }
   }
  }
- if(e.groupPath)output.groupPath=group(e.groupPath);
- if(e.discovery!==undefined)output.discovery=safeDiscovery(e.discovery,output.template,category);
+ if(canonical.groupPath)output.groupPath=group(canonical.groupPath);
+ if(canonical.discovery!==undefined)output.discovery=safeDiscovery(canonical.discovery,output.template,category);
  return output;
 }
 function normalize(input,builtinIds=[]){
@@ -147,7 +161,9 @@ function normalize(input,builtinIds=[]){
   keywordBuiltinGroups[id(key)]=group(value);
  }
  if(!Array.isArray(d.customEngines)||d.customEngines.length>300)throw Error("INVALID_CUSTOM_ENGINES");
- const customEngines=d.customEngines.map(e=>{
+ if(!plain(d.enabled))throw Error("INVALID_ENABLED");
+ const migrated=canonicalResourceSettings({customEngines:d.customEngines,enabled:d.enabled});
+ const customEngines=migrated.customEngines.map(e=>{
   if(!includesReverse&&e?.category==="reverse")throw Error("REVERSE_ENGINE_NOT_IN_LEGACY_BACKUP");
   const safe=safeCustom(e);
   if(known.has(safe.id))throw Error("CUSTOM_ENGINE_ID_COLLIDES_WITH_BUILTIN");
@@ -157,7 +173,7 @@ function normalize(input,builtinIds=[]){
  if(!plain(d.enabled))throw Error("INVALID_ENABLED");
  const enabled={};
  for(const category of CATEGORIES){
-  const values=d.enabled[category]||[];
+  const values=migrated.enabled?.[category]||[];
   if(!Array.isArray(values)||values.length>600)throw Error("INVALID_ENABLED");
   enabled[category]=unique(values.map(id));
  }
@@ -201,16 +217,17 @@ function normalizeRawStorageSnapshot(report,builtinIds=[]){
  return {...normalized,rawCreatedAt:iso,skippedLearningEngines};
 }
 function exportSettings(stored,builtinIds=[]){
+ const migrated=canonicalResourceSettings({customEngines:stored.customEngines||[],enabled:stored.enabled||{}});
  const raw={
   schema:SCHEMA,createdAt:new Date().toISOString(),
   data:{
    keywordGroups:Array.isArray(stored.keywordGroups)?stored.keywordGroups:[],
    keywordBuiltinGroups:stored.keywordBuiltinGroups||{},
-   customEngines:(stored.customEngines||[]).filter(x=>CATEGORIES.includes(x.category)).map(e=>safeCustom(e,true)),
+   customEngines:migrated.customEngines.filter(x=>CATEGORIES.includes(x.category)).map(e=>safeCustom(e,true)),
    reverseEngineOrder:Array.isArray(stored.reverseEngineOrder)?stored.reverseEngineOrder:[],
    reverseBrandOrder:Array.isArray(stored.reverseBrandOrder)?stored.reverseBrandOrder:[...REVERSE_BRANDS],
    preferredReverseEngines:stored.preferredReverseEngines||{...DEFAULT_PREFERRED},
-   enabled:stored.enabled||{},
+   enabled:migrated.enabled||{},
    hiddenEngineKeys:Array.isArray(stored.hiddenEngineKeys)?stored.hiddenEngineKeys:[]
   }
  };
@@ -221,6 +238,7 @@ function exportSettings(stored,builtinIds=[]){
 function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],preserveBuiltinIds=[]}={}){
  // Legacy v1 imports must preserve existing reverse engines and their order.
  // V2 imports include all categories; merge/replace applies to reverse too.
+ current=canonicalResourceSettings({ ...current, customEngines:Array.isArray(current.customEngines)?current.customEngines:[], enabled:current.enabled||{} });
  const prior=Array.isArray(current.customEngines)?current.customEngines:[];
  const extended=incoming.includesReverse===true;
  // A portable group backup must never remove or downgrade a locally trialled
@@ -265,8 +283,8 @@ function mergeSettings(current,incoming,{replace=false,reverseBuiltinIds=[],pres
    unique([...(current.keywordGroups||[]),...incoming.keywordGroups]);
  const oldEnabled=current.enabled||{};
  const enabled={...oldEnabled,
-  keyword:replace?incoming.enabled.keyword:unique([...(oldEnabled.keyword||[]),...incoming.enabled.keyword]),
-  design:replace?incoming.enabled.design:unique([...(oldEnabled.design||[]),...incoming.enabled.design])};
+  keyword:replace?incoming.enabled.keyword:unique([...(oldEnabled.keyword||[]),...incoming.enabled.keyword])};
+ delete enabled.design;
  if(extended)enabled.reverse=replace?incoming.enabled.reverse:
    unique([...(oldEnabled.reverse||[]),...incoming.enabled.reverse]);
  const reverseEngineOrder=extended?

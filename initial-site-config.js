@@ -59,9 +59,7 @@
       "xiaohongshu",
       "huaban",
       "wechat-search",
-      "pinterest-us"
-    ],
-    "design": [
+      "pinterest-us",
       "3d66",
       "jjkjnet",
       "znzmo-3d",
@@ -124,6 +122,15 @@
     "sogou-visual"
   ]
 };function missingInitialConfig(current){return Object.fromEntries(Object.entries(defaults).filter(([k])=>!Object.prototype.hasOwnProperty.call(current,k)).map(([k,v])=>[k,JSON.parse(JSON.stringify(v))]));} 
+function migrateResourceCategories(current){
+ if(!current||typeof current!=="object"||Array.isArray(current))throw Error("RESOURCE_SETTINGS_INVALID");
+ const migrate=root.JingSouResourceCategoryMigration?.normalizeSettings;
+ if(typeof migrate!=="function")throw Error("RESOURCE_CATEGORY_MIGRATION_UNAVAILABLE");
+ const normalized=migrate(current),patch={};
+ if(Object.prototype.hasOwnProperty.call(current,"enabled")&&JSON.stringify(normalized.enabled)!==JSON.stringify(current.enabled))patch.enabled=normalized.enabled;
+ if(Object.prototype.hasOwnProperty.call(current,"customEngines")&&JSON.stringify(normalized.customEngines)!==JSON.stringify(current.customEngines))patch.customEngines=normalized.customEngines;
+ return patch;
+}
 function migrateFactoryReverseDefaults(current){
  const patch={};
  const enabled=current?.enabled;
@@ -170,4 +177,4 @@ function migrateFactoryReverseDefaults(current){
  }
  return patch;
 }
-const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);
+const api={defaults,missingInitialConfig,migrateFactoryReverseDefaults,migrateResourceCategories};if(typeof module==="object"&&module.exports)module.exports=api;root.JingSouInitialSites=api;})(globalThis);
