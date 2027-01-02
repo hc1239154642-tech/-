@@ -7,7 +7,7 @@ A.equal(data.length,105,'stage matrix includes every formal engine');
 require('../engines.js');
 const engineById=new Map(globalThis.ENGINE_CATALOG.map(engine=>[engine.id,engine]));
 const Cap=require('../search-engine-capabilities.js');
-for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'?'keyword':engine.category==='design'?'design':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
+for(const row of data){const engine=engineById.get(row[ix('engineId')]);A.ok(engine,'missing production engine '+row[ix('engineId')]);const expected=engine.category==='keyword'?'keyword':Cap.describe(engine).family;A.equal(row[ix('family')],expected,'adapter family drift: '+engine.id);}
 A.ok(data.every(row=>row[ix('family')]),'all 105 rows require an explicit adapter family');
 A.deepEqual(data.reduce((o,row)=>(o[row[ix('family')]]=(o[row[ix('family')]]||0)+1,o),{}),{google:8,bing:9,yandex:10,pinterest:6,sogou:1,lenso:1,generic:10,keyword:60});
 A.equal(new Set(data.map(r=>r[ix('engineId')])).size,105,'engine IDs are unique');

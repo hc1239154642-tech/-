@@ -1,3 +1,13 @@
+## 2027-01-02｜A1–A6 第三轮交叉回归修复
+
+- **精确失败证据**：Main V4 admission run `53285138143`，PR head `54b849a07c728488dde9e5d81cb8bcbc67e9ef38`。首轮 A1 matrix recompute PASS；本轮失败点包括 A3 local import fixture 的跨 realm plain-object 判定、104 引擎弹窗计数断言漂移、候选 kind 未 fail-closed、旧 popup 候选注册断言、搜索结果 readiness 断言边界、管理器仍选择 legacy design 类别、IMU 候选仍产出第三类 design，以及 Guard 列表语法错误。
+- **A3 事务**：group-settings-transfer 的 plain-object 检查改为 realm-neutral object prototype 判定，仍拒绝数组、非对象与自定义原型；避免结构化克隆跨 VM realm 被误判为导入上下文变更。
+- **A1 二域闭环**：IMU discovery 新定义统一写入 keyword；legacy design 输入仍可兼容读取，历史 IMU ID 保持不变。批量候选、正式验证与管理界面均不再产生第三个业务类别。更新 IMU DOM、ABCD-R6、IMU runtime 与 M148D 阶段矩阵断言。
+- **候选安全**：engine registry 对未知候选 kind fail-closed；popup 候选人工测试只打开独立测试标签，不登记正式引擎、不改变 enabled、不进入批量任务。同步更新相关断言。
+- **回归边界**：搜索 readiness 是结果页确认流程，适用于远程 URL 与本地图片；测试按结果页确认次数核验，不把 readiness 误判为本地上传专属。弹窗统计测试改为验证生产目录 reduce 与正式/候选隔离文案。
+- **Guard**：修复 keyword-group-order test list 的语法，并同步 group transfer、registry、IMU discovery、A3/A5、104 parity、popup/DOM 相关精确 Blob pins。
+- **状态**：以上改动已生成待提交 Blob；尚未在新的 exact HEAD 运行。Windows Chrome 真实站点、崩溃恢复实机、TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ## 2026-12-31｜RESOURCE-CATALOG-TWO-DOMAIN-A5-A6-CONTINUATION
 
 - **基线**：repo `hc1239154642-tech/-`；main/base `64997177b5685fe3af473f94c54eabbcea3ce8be`；integration branch `fix/resource-catalog-two-groups-20261231-clean`；该分支持续接收 A1–A6 同一批成果，禁止重置/覆盖。

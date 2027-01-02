@@ -30,7 +30,7 @@ with sync_playwright() as p:
  g.wait_for_function("document.querySelector('#candidateStatus').textContent.includes('双样本或当前候选已变化')");ck(g.evaluate('writes===0'),'permission-window stale sample rejected')
  g.evaluate("stale=false;tabs.push({id:2,status:'complete',url:'https://pixabay.com/search?q=stone&page=1'});prepareCandidate()")
  g.evaluate("document.querySelector('#candidateAdd').click()")
- g.wait_for_function('writes===1');ck(g.evaluate("fixture.customEngines.length===1&&fixture.customEngines[0].category==='design'&&fixture.customEngines[0].template==='https://pixabay.com/search?q={query}&page=1'&&Object.keys(fixture.enabled).length===0"),'explicit registration writes template only, no auto enable')
+ g.wait_for_function('writes===1');ck(g.evaluate("fixture.customEngines.length===1&&fixture.customEngines[0].category==='keyword'&&fixture.customEngines[0].template==='https://pixabay.com/search?q={query}&page=1'&&Object.keys(fixture.enabled).length===0"),'explicit registration writes template only, no auto enable')
  g.evaluate("document.querySelector('#candidateAdd').click()")
  g.wait_for_function("document.querySelector('#candidateStatus').textContent.includes('相同搜索模板已存在')");ck(g.evaluate('writes===1'),'repeat registration rejected')
  engine=g.evaluate('fixture.customEngines[0]')
