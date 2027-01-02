@@ -16,11 +16,11 @@ ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 AUTHORIZED = {
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md': {
         'before': None,
-        'after': ('100644', 'a2d90f95f5ebf56ebf1cec0ce575413ac26f0ecb'),
+        'after': ('100644', '38732e84d59cf405cc77626674eaf787a52c5fe4'),
     },
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json': {
         'before': None,
-        'after': ('100644', 'f5d6331b24a87780eb5f7cd804ca8adf14c7295e'),
+        'after': ('100644', '5e99b1f6ec87541f66f3ffcbfa5b8a2260623fae'),
     },
     'tools/a1-resource-catalog-audit.cjs': {
         'before': None,
@@ -3069,7 +3069,7 @@ AUTHORIZED = {
 
     'engine-registry.js': {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
-        'after': ('100644', 'fd8f2b3c59f5c9eebebd902840f210aca80a2549'),
+        'after': ('100644', '238540c3b33155b6c446f8a218ca134b121c7cce'),
         'tests': [
             {'path': 'tests/engine-registry.cjs', 'blob': ('100644', 'fa565ebabca8add5be0dd949741383a418d53dee')},
             {'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'cb4c5f1e2f7101f5e5169403c40d549f15929237')},
@@ -3962,8 +3962,8 @@ PINNED_FILES = (
     ('tests/main-v4-shared-upload-receipt.cjs', 'a52910a8732e9423dc5b3150a297f1ba710a707a'),
     ('tests/main-v4-gallery-source-console-catalog.cjs', '692e45ba33df904dff07bc2411badaaea3a1d350'),
     ('tools/a1-resource-catalog-audit.cjs', '6e5c351ed8f4801c50cc5d853d70a81529894d5b'),
-    ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md', 'a2d90f95f5ebf56ebf1cec0ce575413ac26f0ecb'),
-    ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json', 'f5d6331b24a87780eb5f7cd804ca8adf14c7295e'),
+    ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md', '38732e84d59cf405cc77626674eaf787a52c5fe4'),
+    ('docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-MATRIX.json', '5e99b1f6ec87541f66f3ffcbfa5b8a2260623fae'),
     ('tools/main_branch_audit.py', 'fdb60c793f325e3a290bb0504089324018539ac1'),
     ('tests/main-v4-gallery-second-search-session.cjs', 'b56b4ada483fb4c7c23f628ac136a1f37df1c4b1'),
     ("docs/source-audit/M148-M151-FUNCTION-INHERITANCE-DECISIONS.json", "840c8e8e17429da56a94655b5b1fafef99148f00"),
@@ -3986,7 +3986,7 @@ PINNED_FILES = (
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '51ed98b2c8f1c3b9ca6083423ad61a1401cc8dfe'),
     ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
-    ('docs/ACTIVE-ACCEPTANCE-001-012.md', 'a99ec7739935b1ca4f99882c683a1c81130cbfb2'),
+    ('docs/ACTIVE-ACCEPTANCE-001-012.md', '3dfce9cb6e5d9efa06f0793f5a51578e25328172'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
     ('tests/r15-s61-upload-replay.cjs', '6633d127d372bf5b1192db6d9693ab085857edf8'),

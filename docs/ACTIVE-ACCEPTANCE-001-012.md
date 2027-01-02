@@ -1,3 +1,11 @@
+## 2027-01-02｜A1–A6 第五轮：完整候选来源分类集合
+
+- **精确失败证据**：admission run `53286521242` 在 A1 matrix recompute 失败；`visual-v4/candidates.js` 与研究目录并非同一套 kind taxonomy。
+- **完整来源枚举**：研究候选目录的原始 kind 集合为 `reverse/stock/api/product/design/semantic/manual`；视觉候选目录另包含 `reverse/product/api/semantic`。此前 allowlist 漏掉 stock/design，导致审计目录装载失败。
+- **修正**：engine registry 的 source-kind allowlist 更新为七种完整来源值。它只校验研究来源元数据，不将 stock/design 变成业务分类；所有 40 pending rows 仍由 PENDING_CATEGORY_BY_ID 映射到 reverse/keyword，未知来源 kind 仍 fail-closed。
+- **审计指纹**：A1 JSON matrix 与 Markdown source blob 引用同步更新为新的 engine-registry SHA；A1 原始分类统计、105+40 管理目录边界和 Dreamstime keyword 例外保持不变。
+- **状态**：该修正待下一轮 exact-head CI；不得将上一轮失败 run 视为通过。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ## 2027-01-02｜A1–A6 第四轮：候选 kind 全量枚举与审计源指纹同步
 
 - **精确失败证据**：admission run `53286167473`，head `6502caf38106eb5aef2d6954a6890bbce9fa8b42`；A1 matrix recompute 失败。回查 `visual-v4/candidates.js` 的原始候选 tuples，确认候选 kind 不仅有 reverse/semantic/manual，还包含 product 与 api。

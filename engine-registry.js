@@ -63,7 +63,7 @@ function build(formalCatalog,candidateCatalog){
  if(candidateCatalog.length!==EXPECTED.sourceCandidates)throw Error('研究候选数量异常：'+candidateCatalog.length);
  const formalIds=uniqueIds(formalCatalog,'正式目录');
  const candidateIds=uniqueIds(candidateCatalog,'候选目录');
- if(candidateCatalog.some(row=>!['reverse','product','api','semantic','manual'].includes(row?.kind)))
+ if(candidateCatalog.some(row=>!['reverse','product','api','semantic','manual','stock','design'].includes(row?.kind)))
   throw Error('候选类型未映射');
  for(const id of formalIds)if(candidateIds.has(id))throw Error('正式引擎与候选 ID 冲突：'+id);
  const excluded=candidateCatalog.filter(row=>EXCLUDED_IDS.includes(row.id));
