@@ -135,7 +135,7 @@ const formalDual=[...siteGroups].filter(([,g])=>g.formal.has('reverse')&&g.forma
 const catalogDual=[...siteGroups].filter(([,g])=>(g.formal.has('reverse')||g.candidate.has('reverse'))&&(g.formal.has('keyword')||g.candidate.has('keyword'))).map(([k])=>k).sort();
 t('site-level mapping groups 145 records into 70 normalized provider/domain groups',()=>{A.equal(R.managementCatalog.length,145);A.equal(siteGroups.size,70);});
 t('nine sites have both formal reverse-image and keyword search records',()=>A.deepEqual(formalDual,['3d66','baidu','bing','google','jjkjnet','pinterest','sogou','yandex','znzmo']));
-t('one additional 360/so.com dual-capability mapping is candidate-only for reverse search',()=>{A.equal(catalogDual.length,7);const g=siteGroups.get('so');A.deepEqual([...g.formal].sort(),['keyword']);A.deepEqual([...g.candidate].sort(),['reverse']);A.equal(R.get('v4-360-visual').executable,false);});
+t('one additional 360/so.com dual-capability mapping is candidate-only for reverse search',()=>{A.equal(catalogDual.length,10);const g=siteGroups.get('so');A.deepEqual([...g.formal].sort(),['keyword']);A.deepEqual([...g.candidate].sort(),['reverse']);A.equal(R.get('v4-360-visual').executable,false);});
 t('upload and result adapter maps have no exact orphan engine keys outside the 145 registry',()=>{
  const ids=new Set(R.managementCatalog.map(x=>x.id)),u=ctx.JingSouUploadRules,r=ctx.JingSouResultRules;
  const orphan=[...new Set([...Object.keys(u.engines),...Object.keys(r)])].filter(id=>!ids.has(id)).sort();
