@@ -1,7 +1,7 @@
 name: Main V4 initial integration admission
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/resource-catalog-two-groups-20261231-clean]
     types: [opened, reopened, synchronize, ready_for_review]
 permissions:
   contents: read
@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   initial-v4-admission:
-    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231' || github.ref_name == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.ref_name == 'fix/resource-catalog-two-groups-20261231-clean')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231' || github.event.pull_request.head.ref == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.event.pull_request.head.ref == 'fix/resource-catalog-two-groups-20261231-clean') && github.event.pull_request.head.repo.full_name == github.repository)
+    if: (github.event_name == 'push' && (github.ref_name == 'integration/v4-convergence' || github.ref_name == 'fix/v4-host-feedback-20261207' || github.ref_name == 'fix/windows-host-candidate-pr103-20261228' || github.ref_name == 'fix/host-r2-18-trace-write-failure-20261229' || github.ref_name == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.ref_name == 'fix/gallery-horizontal-engine-bar-20261231' || github.ref_name == 'fix/bing-google-yandexkz-recovery-20261231' || github.ref_name == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.ref_name == 'fix/resource-catalog-two-groups-20261231-clean' || github.ref_name == 'integrate/resource-catalog-two-groups-a1-a6-final-20270102')) || (github.event_name == 'pull_request' && (github.event.pull_request.head.ref == 'integration/v4-convergence' || github.event.pull_request.head.ref == 'fix/v4-host-feedback-20261207' || github.event.pull_request.head.ref == 'fix/host-r2-18-document-trace-20261228' || github.event.pull_request.head.ref == 'fix/windows-host-candidate-pr103-20261228' || github.event.pull_request.head.ref == 'fix/host-r2-18-trace-write-failure-20261229' || github.event.pull_request.head.ref == 'fix/gallery-multi-group-yandex-kz-async-main-20261230' || github.event.pull_request.head.ref == 'fix/gallery-horizontal-engine-bar-20261231' || github.event.pull_request.head.ref == 'fix/bing-google-yandexkz-recovery-20261231' || github.event.pull_request.head.ref == 'fix/popup-two-engine-groups-gallery-restore-20261231' || github.event.pull_request.head.ref == 'fix/resource-catalog-two-groups-20261231-clean' || github.event.pull_request.head.ref == 'integrate/resource-catalog-two-groups-a1-a6-final-20270102') && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -31,6 +31,8 @@ jobs:
           node tests/main-v4-gallery-source-console-catalog.cjs
           node tests/main-v4-engine-open-publisher-joint.cjs
           node tests/main-v4-historical-gallery-keyword.cjs
+          node tests/a3-settings-group-migration.cjs
+          node tests/a5-two-domain-task-chain.cjs
       - name: Restore exact upstream IMU test fixture (not runtime or artifact)
         if: success() || failure()
         run: |

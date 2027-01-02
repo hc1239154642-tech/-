@@ -4638,6 +4638,18 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+### 2027-01-02｜A1–A6 FINAL INTEGRATION CONTINUATION
+
+- **集成候选**：`integrate/resource-catalog-two-groups-a1-a6-final-20270102`；本轮起始 HEAD `c98cddb3141dab7e1533d2b9e47541fdc83b499b`；授权 clean 基线 `0319c63a91b15dfe364bdec57c9e02cb894029f6`。当前分支保持 0 behind，未修改 main、未强推、未重置任何专业分支。
+- **A1–A5 归集**：A1 审计矩阵/报告保留；A2 资源分类迁移、候选 28 reverse / 12 keyword、历史 design 兼容；A3 设置/分组/迁移 helper；A4 popup 两分类和候选隔离；A5 gallery、background、route guard、continuation 与 review-only candidate panel 已进入同一候选 tree。
+- **A6 本轮新增**：加入 `tests/a5-two-domain-task-chain.cjs`；Guard 补齐 A2/A3/A4/A5 源码及测试 Blob pin；admission workflow 允许本批 PR 目标 clean 分支，并纳入 A3/A5 专项测试；增加 A5 动态报告。
+- **源码与测试身份**：A3 test `c70b6390ed9c249f9891f494aacf4baf4f2ebfaa`；A5 test `b64e0fa3ffa29e80039ec8f063ed914de21ead25`。Guard、workflow 与活动台账均在本次集成提交中绑定。
+- **自动化状态**：本轮新增测试已接入工作流，但尚未收到新精确 HEAD 的 Actions 回执；Guard self-test、完整 CJS differential、Chromium/DOM、workflow syntax 均 PENDING CI，当前不可标 PASS。
+- **真实宿主状态**：Windows Chrome、真实外部站点、真实旧配置升级/重启、人工候选网站逐项核验均 NOT_RUN；TEST-ONLY 包 NOT_BUILT；公开发布 BLOCKED。
+- **功能守恒**：正式 reverse/keyword 两域保持分离；候选保持 pending-review / disabled / non-executable；图库左侧分组与搜索模式入口保留；不得将模拟或静态探针提升为实机结论。
+- **后续动作**：以本轮提交精确 HEAD 建立 PR 触发 CI；修复任何真实失败并重跑受影响域和完整门禁；自动化通过后才制作单层 TEST-ONLY 包，仍需真实 Windows Chrome/站点验证后再决定是否进入下一发布门禁。
+- **NEW_ANTI_PATTERN**：NONE。
+
 ## 2026-12-30｜GALLERY-MULTI-GROUP + YANDEX-KZ-ASYNC-UPLOAD（集中批次进行中）
 - **2026-12-31｜本批最终自动化闭环记录（PR #114，已验证源码 HEAD `37d681b46bb1f98cb172a86c90555a7008ccf155`）**：Main V4 Run `52886805923` SUCCESS（38/38 步骤）；Download Evidence Run `52886805837` SUCCESS（Seven-page UI/DOM 22/22、download-evidence 24/24）；Workflow Syntax Run `52886805812` SUCCESS（actionlint 6/6）。以上三条工作流均绑定同一 PR source HEAD。CJS 差分在实际 PR merge checkout `4996127ac0253bd2138a815ce993ba3aa3227acc` 完成：394/394 PASS、0 FAIL、0 missing；retained_pass=139、recovered_same_test=1、changed_test_pass=87、new_test_pass=167，所有失败分类为 0；`kz-native-host-protocol.cjs` 单项明确委派为 `optional-native-host-not-built`，未冒充 Native Host 实测。Python DOM 报告 20/20，Native Chromium history log 22/22；Main V4 Native Chromium 文件身份、B06 资源中心/图库任务切换围栏、图库八动作、Yandex 入口歧义/选择器等均通过。证据 Artifact：CJS `18297892569`（SHA-256 `adcef2d96d3b952b26d78115895aa54f4f76ca6da72617875581eabe2f9887ca`）；Main V4 `18297793481`（SHA-256 `d14e13ff623f5426e5f11fe53fbdf05faf12086d0c5e52473b76a9a2c6067a31`）；Seven-page UI/DOM `18296664859`（SHA-256 `e4219f68735de45df5df1d2ec9d0d32fefa8d3e9e13814d5cba3791bd9f6d0ab`）。PR #114 保持 OPEN / 可合并但尚未合并；main 仍为 `46c46e218586a09034c43e53efab82bda5741ce5`，PR #111 仍为 `69ee04c3de5b0b36071b65fd5ce27d0ec937438e`，PR #113 仍为 `d56c039353eb34469f5eb8ef2b3a3ba804955c33`。Windows Chrome 实机安装/Native Host、Yandex KZ/TR 真实网站文件选择与网站接收回执均保持 `NOT_RUN`；离线 Chromium 或 FILE_SET 不提升为实站通过；本批未生成安装包。
 - **2026-12-31｜CJS 测试匹配器二次修正**：PR #114 HEAD `556645d9d8802c8735c3d41e765569da8217b55a` 的复测仍为 393/394；复核确认 `main-v4-engine-open-publisher-joint.cjs` 使用完整 `gallery.js` 源码，失败不是截取范围问题，而是新增正则把 `\s/\S` 额外转义，导致 handler 匹配返回 null。现把模式恢复为正确的 `[\s\S]*?`，保留前一轮增加的五项安全契约断言；该修正仅改测试与 Guard pin，随后对新 SHA 重新完整复测。
