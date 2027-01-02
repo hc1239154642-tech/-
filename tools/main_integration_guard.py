@@ -4019,7 +4019,7 @@ def current_authorized_pins():
             return
         previous = pins.get(path)
         if previous is not None and previous != sha:
-            raise ValueError('conflicting current source pins: ' + path)
+            raise ValueError('conflicting current source pins: ' + path + ' previous=' + repr(previous) + ' next=' + repr(sha))
         pins[path] = sha
     for path, delta in AUTHORIZED.items():
         after = delta.get('after')
