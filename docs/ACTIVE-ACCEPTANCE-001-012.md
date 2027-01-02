@@ -1,3 +1,10 @@
+## 2027-01-02｜A1–A6 第四轮：候选 kind 全量枚举与审计源指纹同步
+
+- **精确失败证据**：admission run `53286167473`，head `6502caf38106eb5aef2d6954a6890bbce9fa8b42`；A1 matrix recompute 失败。回查 `visual-v4/candidates.js` 的原始候选 tuples，确认候选 kind 不仅有 reverse/semantic/manual，还包含 product 与 api。
+- **源修正**：engine registry 候选 kind allowlist 扩展为 `reverse/product/api/semantic/manual`；未知 kind 仍 fail-closed。该校验覆盖 50 个来源候选，不把候选状态变为正式可执行。
+- **审计同步**：A1 生成器读取 engine-registry Blob 身份，故本轮同时更新 A1 JSON matrix 的 sourceBlobs.engine-registry.js 与 Markdown 报告对应 Blob 引用；保留原 A1 baseline commit、历史 design 分类与 6 项迁移证据，不改写历史事实。
+- **状态**：新 allowlist、A1 matrix/report 与 Guard pin 已生成待提交 Blob；需下一轮 exact-head CI 验证。Windows Chrome、真实站点与 TEST-ONLY 包继续 NOT_RUN / NOT_BUILT。
+
 ## 2027-01-02｜A1–A6 第三轮交叉回归修复
 
 - **精确失败证据**：Main V4 admission run `53285138143`，PR head `54b849a07c728488dde9e5d81cb8bcbc67e9ef38`。首轮 A1 matrix recompute PASS；本轮失败点包括 A3 local import fixture 的跨 realm plain-object 判定、104 引擎弹窗计数断言漂移、候选 kind 未 fail-closed、旧 popup 候选注册断言、搜索结果 readiness 断言边界、管理器仍选择 legacy design 类别、IMU 候选仍产出第三类 design，以及 Guard 列表语法错误。

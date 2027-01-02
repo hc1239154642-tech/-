@@ -114,7 +114,7 @@ initial-site-config.js 当前将这六个 ID 全部保存在 enabled.design；�
 ## 9. 源码身份
 
 - engines.js: 9e28602b2084dc538666b816b8623f3aa87cce71
-- engine-registry.js: 7c82c144f767d6b9af2a91816a83400178f67176
+- engine-registry.js: fd8f2b3c59f5c9eebebd902840f210aca80a2549
 - research/v4-visual-lab/catalog.js: 5c57bbf7a8541d5b29cfe87246e247a191ddb945
 - research/v4-visual-lab/expansion.js: 575748bd8852d84ae0ea24a357b84e482fdeadc2
 - visual-v4/candidates.js: 47320565e1ced4b8144bd7a00dc09bcd3fdacaec
