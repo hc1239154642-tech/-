@@ -292,7 +292,7 @@ async function exercise(src,gallerySrc=""){
  if(mark(retryKey)!=="manager-1"||!cancelledGalleryRetryKeys.has(retryKey))throw Error("registered manager cancellation lost its fence");
  console.log("PASS cancellation without a reserved manager leaves no stale fence; registered retry cancellation is fenced");
  console.log("PASS duplicate retry admission is rejected before startup awaits without replacing the active manager identity");
- const keywordCategoryStart=src.indexOf("function isKeywordSearchCategory(category){"),keywordCategoryEnd=src.indexOf("\nasync function ensureKeywordResultRoute",keywordCategoryStart),keywordCategoryHelper=src.slice(keywordCategoryStart,keywordCategoryEnd);
+ const keywordCategoryStart=src.indexOf("function isKeywordSearchCategory(category){"),keywordCategoryEnd=src.indexOf("\nasync function getSettings",keywordCategoryStart),keywordCategoryHelper=src.slice(keywordCategoryStart,keywordCategoryEnd);
  const retryFunctionStart=src.indexOf("async function retryGalleryEngineOnce("),retryFunctionEnd=src.indexOf("// Recover the browser",retryFunctionStart),retryCode=keywordCategoryHelper+"\n"+src.slice(retryFunctionStart,retryFunctionEnd);
  const contextHelperStart=src.indexOf("function normalizeEngineRunContext("),contextHelperEnd=src.indexOf("function galleryRetryManifestEvidenceRefs(",contextHelperStart);
  const manifestHelperEnd=src.indexOf("\nfunction appendEngineImageBatch(",contextHelperEnd);
@@ -304,10 +304,10 @@ async function exercise(src,gallerySrc=""){
  const generationStart=src.indexOf("function isGalleryRetryGeneration("),generationEnd=src.indexOf("\nasync function retryGalleryEngineOnce",generationStart);
  if(generationStart<0||generationEnd<=generationStart)throw Error("gallery retry generation helpers are missing");
  const generationHelpers=new Function(src.slice(generationStart,generationEnd)+";return {isGalleryRetryGeneration,galleryRetryGeneration,galleryGenerationMatches};")();
- const retryEntry=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask",engineRunContextHelpers+"\n"+retryCode+";return retryGalleryEngineOnce;")(
+ const retryEntry=new Function("JingSouTaskRuntime","JingSouIdentity","recoveryStartup","globalManagerSettingsReady","reserveGalleryRetry","galleryRetryKey","crypto","filterNewSearchEngines","isCustomReverseEngine","cancelledGalleryRetryKeys","galleryRetryManagerTasks","galleryRetryManagerGroups","galleryRetryManagerGroupIds","pausedGalleryRetryGroups","galleryRetryGroupKey","galleryRetryGeneration","galleryGenerationMatches","readGalleryTask","chrome",engineRunContextHelpers+"\n"+retryCode+";return retryGalleryEngineOnce;")(
   require("../multi-engine-task-runtime.js"),require("../resource/identity.js"),startup,Promise.resolve(),retryReserve,(taskId,createdAt,engineId)=>[String(taskId),String(Number(createdAt)||0),String(engineId)].join("|"),{randomUUID:(()=>{let n=0;return()=>String(++n);})(),subtle:webcrypto.subtle},
   async()=>[],()=>false,retryFences,retryMap,new Map(),new Map(),new Set(),(id,generation)=>JSON.stringify([String(id),Number(generation)||0]),
-  generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,async id=>({taskId:id,createdAt:7}));
+  generationHelpers.galleryRetryGeneration,generationHelpers.galleryGenerationMatches,async id=>({taskId:id,createdAt:7}),{tabs:{get:async()=>({id:1,url:"https://example.test/",status:"complete",groupId:1}),remove:async()=>{},update:async()=>{}},tabGroups:{update:async()=>{}}});
  const firstRetry=retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));
  if(retryMap.get("T|7|E")!=="gallery-retry-group:1")throw Error("retry identity must be reserved synchronously before startup wait");
  const duplicateRetry=await retryEntry({id:"E"},"T","value",null,7).then(()=>"",error=>String(error?.message||error));

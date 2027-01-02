@@ -4,9 +4,10 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {URL}=require('node:url');
 const clone=value=>JSON.parse(JSON.stringify(value));
-const realmClone=value=>vm.runInNewContext('JSON.parse('+JSON.stringify(JSON.stringify(value))+')',context);
+const realmClone=value=>vm.runInContext('JSON.parse('+JSON.stringify(JSON.stringify(value))+')',context);
 const context={URL,structuredClone,console};
 context.globalThis=context;
+vm.createContext(context);
 for(const file of [
   'engines.js',
   'research/v4-visual-lab/catalog.js',

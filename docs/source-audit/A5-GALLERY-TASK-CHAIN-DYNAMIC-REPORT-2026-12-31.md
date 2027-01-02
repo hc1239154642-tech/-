@@ -18,7 +18,7 @@
 | gallery.css | `1b5551e6204fb3998852b89e65f719aa380090ac` |
 | keyword-result-route-guard.js | `eb526be4cac8ad484c8cae484da5d6abbe746b16` |
 | search-continuation.js | `ecdf59f7f9b558f200471203daac8964282fa0dd` |
-| tests/a5-two-domain-task-chain.cjs | `83e48566c20f8c9978d32faddaf14510e44fa753` |
+| tests/a5-two-domain-task-chain.cjs | `a369f5b2a2b67dc1c9449fa961515a3fa9173126` |
 
 ## 2. 行为约束与实现范围
 

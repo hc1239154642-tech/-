@@ -1,6 +1,6 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),S=require('../search-continuation'),G=require('../keyword-result-route-guard');
-const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({URL,JingSouSearchContinuation:S,JingSouKeywordRouteGuard:G});const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function ensureKeywordResultRoute',categoryHelperStart);
+const src=fs.readFileSync('background.js','utf8'),ctx=vm.createContext({URL,JingSouSearchContinuation:S,JingSouKeywordRouteGuard:G});const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\nasync function getSettings',categoryHelperStart);
 vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd)+'\n'+src.slice(src.indexOf('function batchEngineDefinition('),src.indexOf('async function processBatchTask(')),ctx);
 const e={id:'test',category:'keyword',template:'https://example.test/search?q={query}'},a='https://example.test/search?q=oak&page=1',b='https://example.test/search?q=oak&page=2',c='https://example.test/search?q=oak&page=3',owner={taskId:'t',generation:1,index:0,attempt:'old'},fresh={...owner,attempt:'new'};
 const st=(page,url,doc,tab,mode,next)=>({test:{completedPage:page,completedPageUrl:url,completedPageDocument:doc,completedPageTab:tab,completedPageMode:mode,...(next?{completedPageNextUrl:next}:{})}});

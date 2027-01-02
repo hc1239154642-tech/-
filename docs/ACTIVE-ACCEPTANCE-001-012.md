@@ -4638,6 +4638,14 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+### 2027-01-02｜第三轮修复准备（以 run 53283554888 为依据）
+
+- exact-HEAD CJS run 53283554888 的 A5 专项测试已 PASS；A3 的 storage context fixture 仍失败，已改为显式 vm.createContext + vm.runInContext，确保读回对象和被测模块处于同一 realm。
+- runLiveSearch / retry / batch 的隔离测试切片原先以 ensureKeywordResultRoute 作为 helper 结束标记，但该标记位于 helper 之前，导致 slice(-1) 把后台事件监听器整段带入测试。统一改为 getSettings 作为 helper 结束边界。
+- A5 搜索/重试回归 fixture 仍需在下一轮确认；重试生成器的 chrome 依赖已通过显式 stub 注入，gallery late-error 测试等待队列也改为处理预期拒绝。
+- popup 统计断言、候选 review 文案和 host-permission 断言按当前实际实现修订；A3/A5 测试、A1 matrix 和 Guard pins 同步更新。
+- 下一轮 exact-HEAD CJS / A5 专项 / Guard / DOM 测试尚未运行；不得将本轮修复当成通过。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ### 2027-01-02｜第二轮 exact-HEAD 回归诊断
 
 - HEAD: 1f5ba04dd9d62750e8f5ebca363847189651bb87；Actions run 53281971984。
