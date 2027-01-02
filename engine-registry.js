@@ -76,7 +76,7 @@ function build(formalCatalog,candidateCatalog){
   const category=PENDING_CATEGORY_BY_ID[row.id];
   if(!category)throw Error('候选 ID 未纳入 A1 两分类迁移矩阵：'+row.id);
   if(!['reverse','keyword'].includes(category))throw Error('候选业务分类非法：'+row.id);
-  return Object.freeze({...row,category,registryClass:'candidate',registryStatus:'pending-review',executable:false,enabled:false,hostVerified:false,collectionVerified:false,verificationState:'NOT_VERIFIED'});
+  return Object.freeze({...row,category,groupPath:category==='reverse'?'候选 | 反向识图':'候选 | 关键词',registryClass:'candidate',registryStatus:'pending-review',executable:false,enabled:false,hostVerified:false,collectionVerified:false,verificationState:'NOT_VERIFIED'});
  });
  if(pending.length!==EXPECTED.pending||pending.filter(row=>row.category==='reverse').length!==28||pending.filter(row=>row.category==='keyword').length!==12)
   throw Error('A1 候选分类数量与统一目录不一致');
