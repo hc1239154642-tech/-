@@ -826,7 +826,7 @@ AUTHORIZED = {
         'before': None,
         'after': ('100644', '01cf8738871bf47409b70aa7e1d1c8520051be4a'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '24afe3a196da89a776c1d1be3de740e91b731a5c'),
+        'test_blob': ('100644', '97b5a13be36ca979d40773ab7758f6eed354b742'),
 
 
 
@@ -1068,9 +1068,9 @@ AUTHORIZED = {
     },
     'tests/engine-registry.cjs': {
         'before': ('100644', '50f9b21411f67f011c6a6bf28de6b224ae116ba3'),
-        'after': ('100644', '24afe3a196da89a776c1d1be3de740e91b731a5c'),
+        'after': ('100644', '97b5a13be36ca979d40773ab7758f6eed354b742'),
         'test': 'tests/engine-registry.cjs',
-        'test_blob': ('100644', '24afe3a196da89a776c1d1be3de740e91b731a5c'),
+        'test_blob': ('100644', '97b5a13be36ca979d40773ab7758f6eed354b742'),
 
 
 
@@ -3008,7 +3008,7 @@ AUTHORIZED = {
         'before': ('100644', '7edb282174a26b806fc050aede00932e0be9856c'),
         'after': ('100644', '238540c3b33155b6c446f8a218ca134b121c7cce'),
         'tests': [
-            {'path': 'tests/engine-registry.cjs', 'blob': ('100644', '24afe3a196da89a776c1d1be3de740e91b731a5c')},
+            {'path': 'tests/engine-registry.cjs', 'blob': ('100644', '97b5a13be36ca979d40773ab7758f6eed354b742')},
             {'path': 'tests/a3-settings-group-migration.cjs', 'blob': ('100644', 'cb4c5f1e2f7101f5e5169403c40d549f15929237')},
         ],
 
@@ -3618,9 +3618,9 @@ AUTHORIZED = {
 
     'tests/main-v4-legacy-15a530f9.cjs': {
         'before': None,
-        'after': ('100644', '2cba60a0a4667c59a9654dbffe76d86cdda5ddb0'),
+        'after': ('100644', '4e4071aaaeb8d0e3c0745db99bcf458d13d79aa7'),
         'tests': [
-            {'path': 'tests/main-v4-legacy-15a530f9.cjs', 'blob': ('100644', '2cba60a0a4667c59a9654dbffe76d86cdda5ddb0')},
+            {'path': 'tests/main-v4-legacy-15a530f9.cjs', 'blob': ('100644', '4e4071aaaeb8d0e3c0745db99bcf458d13d79aa7')},
         ],
     },
 
@@ -3762,7 +3762,7 @@ PINNED_FILES = (
     ('tests/main-v4-legacy-8bfda5d0.cjs', '7f3762ee7f7b9ee905d48b04962c77919326cdf8'),
     ('tests/main-v4-legacy-f014edcd.cjs', 'b2a3e45a76211680f273cb6e13051734460e16e6'),
     ('tests/main-v4-legacy-2541f872.cjs', '0c72a7334f5319e407666049abf5dcd271f3bc6e'),
-    ('tests/main-v4-legacy-15a530f9.cjs', '2cba60a0a4667c59a9654dbffe76d86cdda5ddb0'),
+    ('tests/main-v4-legacy-15a530f9.cjs', '4e4071aaaeb8d0e3c0745db99bcf458d13d79aa7'),
     ('tests/main-v4-legacy-53e94a20.cjs', '7f3a5c55c0680104ddf66678c2df8170eb91f3a6'),
     ('tests/main-v4-legacy-24f3641f.cjs', 'f692c43cbd22e5008fa0d4d309c63494aae95f88'),
     ('tests/main-v4-legacy-1c9df92e.cjs', '52d1d454070f7d2a31e69449f43274fb28a1eb95'),
@@ -3825,7 +3825,7 @@ PINNED_FILES = (
     ('tests/104-engine-catalog-parity.cjs', 'fbafce69fc9fb45072f63b87c9bcb6f40a28f519'),
     ('tests/yandex-kz-visual-entry.cjs', '824bd4466776f6e4f1e929c53ce4e1bd36b208c9'),
     ('tests/main-v4-visual-entry-completeness.cjs', 'b1802d9f67ef78cbc3be7feb744881a605a8cc5f'),
-    ('tests/engine-registry.cjs', '24afe3a196da89a776c1d1be3de740e91b731a5c'),
+    ('tests/engine-registry.cjs', '97b5a13be36ca979d40773ab7758f6eed354b742'),
     ('tests/main-v4-reverse-engine-order-sync.cjs', 'cefefc20518a30e2cdf0cf092f2ec8894c252054'),
     ('tests/main-v4-bookmark-result-fence.cjs', '24269ae0970b1173f7bb0309196d9a98e40edbcf'),
     ('tests/main-v4-download-picker-attempt-fence.cjs', '683d14b65183cf3c1860732c0ec04c5307836c8c'),
