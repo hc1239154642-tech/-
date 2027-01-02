@@ -161,7 +161,7 @@ t('formal result-rule coverage does not disguise three assist/manual reverse ent
 t('all formal keyword records have query templates except the manual-only Yandex Georgia entry',()=>{
  const missing=Array.from(R.formalCatalog.filter(x=>x.category==='keyword'&&!String(x.template||'').includes('{query}')),x=>x.id);
  A.deepEqual(missing,['yandex-ge-images']);
- A.equal(R.formalCatalog.filter(x=>x.category==='keyword'&&String(x.template||'').includes('{query}')).length,53);
+ A.equal(R.formalCatalog.filter(x=>x.category==='keyword'&&String(x.template||'').includes('{query}')).length,59);
 });
 t('all 40 pending candidates remain outside upload and result adapter execution',()=>{
  A.equal(R.pendingCandidates.filter(x=>ctx.JingSouUploadRules.engines[ctx.JingSouUploadRules.canonicalEngineId(x.id)]).length,0);
