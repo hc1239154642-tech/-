@@ -96,13 +96,36 @@ jobs:
         run: node tests/m144-workflow-single-trigger.cjs
       - name: Guard standard self-test
         if: success() || failure()
-        run: python tools/main_integration_guard.py --self-test
+        run: |
+          set +e
+          python tools/main_integration_guard.py --self-test > "$RUNNER_TEMP/jingsou-guard-standard.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-standard.log"
+          exit "$rc"
       - name: Guard optimized self-test
         if: success() || failure()
-        run: python -O tools/main_integration_guard.py --self-test
+        run: |
+          set +e
+          python -O tools/main_integration_guard.py --self-test > "$RUNNER_TEMP/jingsou-guard-optimized.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-optimized.log"
+          exit "$rc"
       - name: Guard current HEAD pins and append-only ledger
         if: success() || failure()
-        run: python tools/main_integration_guard.py HEAD
+        run: |
+          set +e
+          python tools/main_integration_guard.py HEAD > "$RUNNER_TEMP/jingsou-guard-head.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/jingsou-guard-head.log"
+          exit "$rc"
+      - name: Preserve Guard diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jingsou-guard-diagnostics-${{ github.sha }}
+          path: ${{ runner.temp }}/jingsou-guard-*.log
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Replay isolated Alpha4 regression fixture with exact proof objects
         if: success() || failure()
