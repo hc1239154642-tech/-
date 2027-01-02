@@ -14,14 +14,16 @@ test("exactly two search tabs plus resource and lab workspaces; design has no in
  assert.doesNotMatch(html,/id="designPanel"/);
  assert.doesNotMatch(html,/id="designKeyword"/);
 });
-test("keyword panel integrates design-site filters and material shortcuts",()=>{
- assert.match(html,/id="keywordSiteFilters"/);
- for(const value of ["all","keyword","design"])assert.match(html,new RegExp('data-site-category="'+value+'"'));
+test("keyword panel uses the unified engine-group selector and design material shortcuts",()=>{
+ assert.match(html,/id="keywordPanel"/);
+ assert.match(html,/id="popupEngineGroup"/);
+ assert.match(html,/class="design-material-shortcuts"/);
  for(const value of ["SU 模型","CAD 图纸","3D 模型","材质贴图","设计案例"])assert.ok(html.includes(value));
+ for(const value of ["SketchUp 模型","CAD 图纸","3D 模型","无缝材质贴图","景观设计案例"])assert.ok(html.includes('data-design-term="'+value+'"'));
  assert.match(popup,/function keywordSearchCatalog/);
  assert.match(popup,/function popupResourceCategory\(engine\)/);assert.match(popup,/popupResourceCategory\(engine\)/);
- assert.match(popup,/function setKeywordSiteCategory/);
- assert.match(popup,/state\.keywordSiteCategory==="all"/);
+ assert.match(popup,/function renderPendingPopupCandidates/);
+ assert.match(popup,/JingSouKeywordGroupOrder\?\.normalize/);
 });
 test("legacy design enabled keys migrate into keyword without losing reverse",()=>{
  const start=popup.indexOf("async function saveSelection() {"),end=popup.indexOf("\nasync function toggleAll()",start);
