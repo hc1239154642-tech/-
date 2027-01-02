@@ -17,7 +17,7 @@ AUTHORIZED = {
     '.github/workflows/workflow-syntax-audit.yml': {
         'before': None,
         'after': ('100644', 'c7368b67a803cc32adde1e3fb33b81867df3c791'),
-        'tests': [],
+        'tests': [{'path': '.github/workflows/workflow-syntax-audit.yml', 'blob': ('100644', 'c7368b67a803cc32adde1e3fb33b81867df3c791')}],
     },
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md': {
         'before': None,
