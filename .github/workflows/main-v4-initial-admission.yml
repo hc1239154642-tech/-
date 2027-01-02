@@ -46,31 +46,52 @@ jobs:
           test "$(git hash-object "$tmp")" = cd0e1d899c894c5a35514aa56806be988213cda3
           test "$(wc -c < "$tmp")" -eq 3762201
           install -m 0444 "$tmp" '/mnt/data/Image Max URL.js'
-      - name: Detail-page collection and cross-engine provenance regression
-        run: |
-          node tests/diagnostic-bugchain.cjs
-          node tests/page-image-details.cjs
-          node tests/page-image-extraction.cjs
-          node tests/google-image-source-gallery-chain.cjs
-          node tests/cross-engine-source-provenance.cjs
-          node tests/r15-s63-r12-site-pagination-policy.cjs
-          node tests/v4-abcd-r6.cjs
-          node tests/gallery-retry-queue.cjs
-          node tests/global-search-task-manager.cjs
-          node tests/multi-engine-task-runtime.cjs
-          node tests/main-v4-concurrent-engine-recovery.cjs
-          node tests/main-v4-task-download-chain.cjs
-          node tests/main-v4-download-verification-atomic-joint.cjs
-          node tests/quality-core-sha256.cjs
-          node tests/download-disk-evidence.cjs
-          node tests/cross-module-storage-download-regression.cjs
-          node tests/main-v4-retry-final-write-fence.cjs
-          node tests/wf-hd-background.cjs
-          node tests/main-v4-gallery-retry-generation.cjs
-          node tests/main-v4-visual-entry-completeness.cjs
-          node tests/main-v4-visual-upload-recovery.cjs
-          node tests/visual-score-v3.cjs
-          node tests/main-v4-reverse-engine-order-sync.cjs
+      - name: Diagnostic BugChain privacy and Google upload evidence
+        run: node tests/diagnostic-bugchain.cjs
+      - name: Detail-page candidate identity and privacy regression
+        run: node tests/page-image-details.cjs
+      - name: Page-image extraction transaction and pagination recovery
+        run: node tests/page-image-extraction.cjs
+      - name: Google image source to gallery chain regression
+        run: node tests/google-image-source-gallery-chain.cjs
+      - name: Cross-engine publisher provenance and retry manifest regression
+        run: node tests/cross-engine-source-provenance.cjs
+      - name: R15 S63 R12 site pagination policy regression
+        run: node tests/r15-s63-r12-site-pagination-policy.cjs
+      - name: ABCD R6 cross-module regression
+        run: node tests/v4-abcd-r6.cjs
+      - name: Gallery retry queue regression
+        run: node tests/gallery-retry-queue.cjs
+      - name: Global search task manager regression
+        run: node tests/global-search-task-manager.cjs
+      - name: Multi-engine task runtime regression
+        run: node tests/multi-engine-task-runtime.cjs
+      - name: Concurrent engine recovery regression
+        run: node tests/main-v4-concurrent-engine-recovery.cjs
+      - name: Task download chain regression
+        run: node tests/main-v4-task-download-chain.cjs
+      - name: Download verification atomic joint regression
+        run: node tests/main-v4-download-verification-atomic-joint.cjs
+      - name: Quality core SHA-256 regression
+        run: node tests/quality-core-sha256.cjs
+      - name: Download disk evidence regression
+        run: node tests/download-disk-evidence.cjs
+      - name: Cross-module storage and download regression
+        run: node tests/cross-module-storage-download-regression.cjs
+      - name: Retry final-write fence regression
+        run: node tests/main-v4-retry-final-write-fence.cjs
+      - name: HD background workflow regression
+        run: node tests/wf-hd-background.cjs
+      - name: Gallery retry generation regression
+        run: node tests/main-v4-gallery-retry-generation.cjs
+      - name: Visual entry completeness regression
+        run: node tests/main-v4-visual-entry-completeness.cjs
+      - name: Visual upload recovery regression
+        run: node tests/main-v4-visual-upload-recovery.cjs
+      - name: Visual score v3 regression
+        run: node tests/visual-score-v3.cjs
+      - name: Unified reverse engine order synchronization regression
+        run: node tests/main-v4-reverse-engine-order-sync.cjs
       - name: Enforce single-trigger M144 regression workflow
         run: node tests/m144-workflow-single-trigger.cjs
       - name: Validate current HEAD authorized source pins and append-only acceptance ledger
