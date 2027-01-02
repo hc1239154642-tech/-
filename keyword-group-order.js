@@ -27,7 +27,8 @@
   const assignments=builtinAssignments&&typeof builtinAssignments==="object"&&!Array.isArray(builtinAssignments)?builtinAssignments:{};
   for(const engine of Array.isArray(catalog)?catalog:[]){
    if(!engine||typeof engine.id!=="string"||!categoryOf(engine))continue;
-   add(typeof engine.groupPath==="string"&&engine.groupPath?engine.groupPath:assignments[engine.id]);
+   const assigned=assignments[engine.id];
+   add(typeof assigned==="string"&&assigned.trim()?assigned:engine.groupPath);
   }
   return out;
  }
