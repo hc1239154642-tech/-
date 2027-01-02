@@ -14,6 +14,11 @@ ACTIVE_LEDGER = 'docs/ACTIVE-ACCEPTANCE-001-012.md'
 ACTIVE_LEDGER_BASE_COMMIT = '5cec00f4ae2c7463fdd0a75837e28cf60e98e9d6'
 
 AUTHORIZED = {
+    '.github/workflows/workflow-syntax-audit.yml': {
+        'before': None,
+        'after': ('100644', 'c7368b67a803cc32adde1e3fb33b81867df3c791'),
+        'tests': [],
+    },
     'docs/source-audit/A1-RESOURCE-CATALOG-MIGRATION-AUDIT.md': {
         'before': None,
         'after': ('100644', '38732e84d59cf405cc77626674eaf787a52c5fe4'),
@@ -3778,7 +3783,8 @@ def authorized_expected(source, candidate, authorized):
     for path, delta in authorized.items():
         tests = delta.get('tests')
         if tests is None:
-            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+            tests = ([{'path': delta['test'], 'blob': delta['test_blob']}]
+                     if delta.get('test') and delta.get('test_blob') else [])
         if source.get(path) != delta['before'] or not tests:
             raise ValueError('authorized change baseline or regression identity mismatch: '+path)
         test_paths = [item['path'] for item in tests]
@@ -4150,7 +4156,8 @@ def self_test():
     for path, delta in AUTHORIZED.items():
         tests = delta.get('tests')
         if tests is None:
-            tests = [{'path': delta['test'], 'blob': delta['test_blob']}]
+            tests = ([{'path': delta['test'], 'blob': delta['test_blob']}]
+                     if delta.get('test') and delta.get('test_blob') else [])
         for item in tests:
             test_path, test_blob = item['path'], item['blob']
             if test_path in AUTHORIZED:
