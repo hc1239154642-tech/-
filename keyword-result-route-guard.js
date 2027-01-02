@@ -1,6 +1,6 @@
 /* Keyword/text engine route guard.
  * Keeps sourceImage (gallery preview) strictly separate from query-string
- * search. Never calls file upload APIs from keyword or design mode.
+ * search. Never calls file upload APIs from keyword mode.
  */
 (function(root,factory){
  const api=factory(root);
@@ -10,7 +10,8 @@
  "use strict";
  // One URL contract for both dispatch and post-navigation evidence.  A
  // rejected path keyword must never be navigated or retried first.
- function guardedGet(engine){return ['keyword','design'].includes(engine?.category)&&(['contextsearch-get','opensearch-get','learned-form-get','imu-domain-r5','google-site-fallback'].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||'')));}
+ const isKeywordCategory=category=>category==="keyword"||category==="design";
+ function guardedGet(engine){return isKeywordCategory(engine?.category)&&(['contextsearch-get','opensearch-get','learned-form-get','imu-domain-r5','google-site-fallback'].includes(engine.discovery?.source)||/^custom-v4-imu-/.test(String(engine.id||'')));}
  function buildGuardedGet(engine,query){
   const text=String(query??'').trim(),marker='JINGSOU_CONTEXT_QUERY';
   const B=root?.JingSouBookmarks||(typeof module==='object'&&module.exports?require('./bookmark-import.js'):null);
@@ -59,7 +60,7 @@
   }catch{return false;}
  }
  function check(engine,actualUrl,query){
-  if(!engine||!["keyword","design"].includes(engine.category))
+  if(!engine||!isKeywordCategory(engine.category))
    return {applicable:false,valid:true,reason:"NOT_TEXT_ENGINE"};
   const text=String(query||"").trim();
   if(!text)return {applicable:true,valid:false,reason:"EMPTY_QUERY"};
@@ -108,7 +109,7 @@
   return {applicable:true,valid:true,reason:"QUERY_ROUTE_PRESENT"};
  }
  function retryUrl(engine,query,attempt){
-  if(attempt!==0||!engine||!["keyword","design"].includes(engine.category))
+  if(attempt!==0||!isKeywordCategory(engine.category))
    return null;
   const raw=String(query||"").trim();
   if(!raw)return null;
