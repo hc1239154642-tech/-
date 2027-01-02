@@ -457,6 +457,7 @@ async function exercise(src,gallerySrc=""){
    cut("function sanitizeGallerySourceProvenance(","function galleryStorageKey("),
    cut("function isActualPublisherPage(","\n// P1: preserve per-engine result cards."),
    cut("function imageVariants(","function isActualPublisherPage("),
+   cut("function isKeywordSearchCategory(category){","\nasync function getSettings"),
    cut("function normalizeEngineRunContext(","function applyContinuationProvenance("),
    cut("function shouldAutoUploadLocalImage(","function asLocalUploadEngine("),
    cut("async function retryCheckpointDigest(","async function retryLiveEngine("),
