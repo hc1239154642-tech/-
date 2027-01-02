@@ -1709,17 +1709,6 @@ AUTHORIZED = {
             {'path': 'tests/yandex-kz-dual-engine-contract.cjs', 'blob': ('100644', '5c5f8193d7e586437328663865690dd12dbf5d9f')},
         ],
     },
-
-
-
-
-
-
-
-
-
-
-    },
     'tests/m148-learned-upload-rule-productization.cjs': {
         'before': ('100644', 'c0c35b345365022e7b2dfe1e81474203735bfab0'),
         'after': ('100644', '9f985f6d2103d96d4f5e2f057c7db92c3be4939f'),
