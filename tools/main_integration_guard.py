@@ -1351,7 +1351,7 @@ AUTHORIZED = {
         'before': ('100644', 'ebe67d25d2d2b1d06b4b9c6edf8c3c911eb9dcc3'),
         'after': ('100644', 'd9c2c1f2c81905116465614f9fc7bf7d28c2b228'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '82eae6dab58d5b7b30469b95a6f92b55daba8367'),
+        'test_blob': ('100644', '9f5b3e73ea289ab8c90f73ddf65060edc3daad56'),
 
 
 
@@ -1367,7 +1367,7 @@ AUTHORIZED = {
         'before': ('100644', 'b309a7344bdd94c5482d42e5227e17a05cfc7165'),
         'after': ('100644', 'f32d2468e6b8a995f93b55ac8ecc02d60efb87b8'),
         'test': 'tests/main-v4-batch-gallery-identity-joint.cjs',
-        'test_blob': ('100644', '82eae6dab58d5b7b30469b95a6f92b55daba8367'),
+        'test_blob': ('100644', '9f5b3e73ea289ab8c90f73ddf65060edc3daad56'),
 
 
 
@@ -2317,7 +2317,7 @@ AUTHORIZED = {
         'before': ('100644', 'ea95440a59c6a97c71ad97eda5d09ef45d5b97ad'),
         'after': ('100644', 'dd6d1a28c586996dc191f7213450fdb767603513'),
         'test': 'tests/m144-workflow-single-trigger.cjs',
-        'test_blob': ('100644', 'e1f8a1acce3987d26ca0b16b97abd8e0076b8812'),
+        'test_blob': ('100644', 'd8c1d7f627b153ac9ceb51657077cde6de80eef3'),
 
 
 
