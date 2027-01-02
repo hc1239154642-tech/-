@@ -1,13 +1,20 @@
-/* One deterministic ordering policy for keyword/design/reverse site groups.
+/* One deterministic ordering policy for the two resource categories.
  * Explicit keywordGroups order wins; legacy groups inferred from assignments are
- * appended in stable engine-catalog order, never in the current filtered view.
+ * appended in stable catalog order, never in the current filtered view.
  */
 (function(root,factory){
- const api=factory();
+ const api=factory(root);
  if(typeof module==="object"&&module.exports)module.exports=api;
  if(root)root.JingSouKeywordGroupOrder=api;
-})(typeof globalThis!=="undefined"?globalThis:this,function(){
+})(typeof globalThis!=="undefined"?globalThis:this,function(root){
  "use strict";
+ const CATEGORIES=Object.freeze(["reverse","keyword"]);
+ function categoryOf(engine){
+  const raw=engine?.category;
+  const category=typeof root?.JingSouResourceCategoryMigration?.canonicalCategory==="function"?
+   root.JingSouResourceCategoryMigration.canonicalCategory(raw):raw;
+  return CATEGORIES.includes(category)?category:null;
+ }
  function normalize(declared,catalog,builtinAssignments){
   const out=[],seen=new Set();
   const add=value=>{
@@ -19,10 +26,10 @@
   for(const name of Array.isArray(declared)?declared:[])add(name);
   const assignments=builtinAssignments&&typeof builtinAssignments==="object"&&!Array.isArray(builtinAssignments)?builtinAssignments:{};
   for(const engine of Array.isArray(catalog)?catalog:[]){
-   if(!engine||typeof engine.id!=="string")continue;
+   if(!engine||typeof engine.id!=="string"||!categoryOf(engine))continue;
    add(typeof engine.groupPath==="string"&&engine.groupPath?engine.groupPath:assignments[engine.id]);
   }
   return out;
  }
- return {normalize};
+ return {normalize,categoryOf,categories:CATEGORIES};
 });
