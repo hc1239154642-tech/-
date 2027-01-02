@@ -65,7 +65,7 @@ const unifiedStart=gallery.indexOf('function unifiedBrands(items){');
 A.ok(unifiedStart>=0&&gallery.slice(unifiedStart,unifiedStart+4000).includes('for(const engine of items)'),
  'gallery unified renderer iterates the pre-sorted shared order');
 
-const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({});
+const groupOrderSource=read('keyword-group-order.js'),groupOrderContext=vm.createContext({JingSouResourceCategoryMigration:{canonicalCategory:category=>category==='design'?'keyword':category}});
 vm.runInContext(groupOrderSource,groupOrderContext,{filename:'keyword-group-order.js'});
 const groupOrderModel=groupOrderContext.JingSouKeywordGroupOrder;
 const legacyGroupCatalog=[{id:'a',category:'keyword'},{id:'b',category:'design'},{id:'c',category:'reverse'}];

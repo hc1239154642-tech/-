@@ -25,7 +25,7 @@ async function exercise(G,B,A){
   if(variant==='override')state.engineSourceOverrides[E.id]={dataUrl:'different'};
   gate.resolve('image');await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('late-')){state.taskCreatedAt=2;summary.textContent='new';}
-  if(variant==='late-error')response.reject(Error('old failure'));else response.resolve({ok:true,count:3});
+  if(variant==='late-error'){response.promise.catch(()=>{});response.reject(Error('old failure'));}else response.resolve({ok:true,count:3});
   if(variant==='late-error')await run.catch(()=>{});else await run;await galleryRetryQueue.waitForIdle('task-001',1);
   const expected=['unchanged','late-response','late-error'].includes(variant)?1:0;
   A.equal(messages.filter(m=>m.type==='retryLiveEngine').length,expected);
@@ -39,9 +39,9 @@ async function exercise(G,B,A){
   if(variant==='generation'||variant==='late-error')state.taskCreatedAt=2;
   if(variant==='task')state.taskId='task-002';
   if(variant==='source')state.sourceImage='different';
-  if(variant==='late-error'){summary.textContent='new';gate.reject(Error('old failure'));}
+  if(variant==='late-error'){summary.textContent='new';gate.promise.catch(()=>{});gate.reject(Error('old failure'));}
   else gate.resolve({angle:90,dataUrl:'rotated'});
-  if(variant==='late-error')await run.catch(()=>{});else await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
+  if(variant==='late-error')await run.catch(()=>{});else if(variant==='late-error')await run.catch(()=>{});else await run;A.equal(!!state.rotationDraft,variant==='unchanged');A.equal(state.rotationBusy,false);
   if(variant==='late-error')A.equal(summary.textContent,'new');
  });
  for(const variant of ['unchanged','generation','second-response-generation','second-response-task','late-error','cancel-selection'])await t('existing collection '+variant,async()=>{
@@ -49,7 +49,7 @@ async function exercise(G,B,A){
   const fn=compile(cut(G,'async function collectExistingEngineFromGallery(','// Retry uses the original group'),'collectExistingEngineFromGallery',{state,$:()=>summary,engineResultCollecting:set,continuationPort:null,continuationBatch:null,requestGalleryContinuation:()=>{},window:{prompt:()=>variant==='cancel-selection'?null:'1'},chrome:{runtime:{sendMessage:m=>{messages.push(m);return messages.length===1?first.promise:second.promise}}}});
   const run=fn(E,false);
   if(variant==='generation'){state.taskCreatedAt=2;summary.textContent='new';}
-  if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.reject(Error('old error'));}
+  if(variant==='late-error'){state.taskCreatedAt=2;summary.textContent='new';first.promise.catch(()=>{});first.reject(Error('old error'));}
   else first.resolve({needsSelection:true,candidates:[{tabId:7,title:'one',label:'one'}]});
   await Promise.resolve();await Promise.resolve();
   if(variant.startsWith('second-response-')){if(variant.endsWith('task'))state.taskId='new-task';else state.taskCreatedAt=2;summary.textContent='new';}

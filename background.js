@@ -1066,6 +1066,21 @@ chrome.runtime.onStartup.addListener(async () => {
   void reconcilePendingDownloadAudits().catch(error=>console.warn('下载账本启动补偿核对失败',String(error?.message||error)));
 });
 
+function isKeywordSearchCategory(category){
+  return category==="keyword"||category==="design";
+}
+
+async function getSettings() {
+  await persistResourceCategoryMigration();
+  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
+  return {
+    enabled: result.enabled || DEFAULT_ENABLED,
+    customEngines: result.customEngines || [],
+    openInBackground: result.openInBackground !== false,
+    openAllEngines: result.openAllEngines === true
+  };
+}
+
 let resourceCategoryMigrationChain=Promise.resolve();
 async function persistResourceCategoryMigration(){
  const run=async()=>{
@@ -1083,16 +1098,6 @@ async function persistResourceCategoryMigration(){
  return pending;
 }
 
-async function getSettings() {
-  await persistResourceCategoryMigration();
-  const result = await chrome.storage.local.get(["enabled", "customEngines", "openInBackground", "openAllEngines"]);
-  return {
-    enabled: result.enabled || DEFAULT_ENABLED,
-    customEngines: result.customEngines || [],
-    openInBackground: result.openInBackground !== false,
-    openAllEngines: result.openAllEngines === true
-  };
-}
 
 chrome.runtime.onInstalled.addListener(async (details) => {
   if(details.reason==="install"||details.reason==="update"){

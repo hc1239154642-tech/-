@@ -51,7 +51,7 @@ context.chrome={storage:{local:{
   get:async keys=>{
     if(keys===null)return realmClone(disk);
     const list=Array.isArray(keys)?keys:[keys];
-    return Object.fromEntries(list.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,realmClone(disk[k])]));
+    return realmClone(Object.fromEntries(list.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,disk[k]])));
   },
   set:async patch=>{writes++;Object.assign(disk,clone(patch));}
 }}};
@@ -100,7 +100,7 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
     get:async keys=>{
       if(keys===null)return realmClone(failedDisk);
       const list=Array.isArray(keys)?keys:[keys];
-      return Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,realmClone(failedDisk[k])]));
+      return realmClone(Object.fromEntries(list.filter(k=>Object.hasOwn(failedDisk,k)).map(k=>[k,failedDisk[k]])));
     },
     set:async()=>{throw Error('INJECTED_STORAGE_WRITE_FAILURE');}
   };
@@ -125,7 +125,7 @@ vm.runInContext(background.slice(migrationStart,migrationEnd)+';globalThis.persi
     get:async keys=>{
       if(keys===null)return realmClone(staleDisk);
       const list=Array.isArray(keys)?keys:[keys];
-      const result=Object.fromEntries(list.filter(k=>Object.hasOwn(staleDisk,k)).map(k=>[k,realmClone(staleDisk[k])]));
+      const result=realmClone(Object.fromEntries(list.filter(k=>Object.hasOwn(staleDisk,k)).map(k=>[k,staleDisk[k]])));
       if(staleReadback&&list.includes('enabled'))result.enabled=clone(legacy.enabled);
       return result;
     },

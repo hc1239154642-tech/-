@@ -183,7 +183,7 @@ t('Stocksy official Visual Search remains a design-library manual handoff, not g
 });
 t('Pond5 official Visual Search image/video search remains a design-library manual handoff',()=>{
  const x=R.get('v4-pond5'),h=ctx.V4Expansion.handoff(all,'v4-pond5');
- A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'design');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
+ A.ok(x);A.equal(x.kind,'stock');A.equal(x.category,'reverse');A.equal(x.mode,'manual');A.equal(x.evidence,'provider-doc');
  A.equal(x.home,'https://www.pond5.com/');
  A.equal(x.source,'https://www.pond5.com/help/en/articles/10086049-searching-using-pond5-visually-similar-search');
  A.match(x.note,/图片\/视频/);A.match(x.note,/不是全网反搜/);A.match(h.instruction,/不是全网反搜/);

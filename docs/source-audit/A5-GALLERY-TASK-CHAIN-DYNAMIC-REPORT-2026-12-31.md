@@ -2,7 +2,7 @@
 
 - report_id: A5-GALLERY-TASK-CHAIN-2026-12-31
 - integration_branch: `integrate/resource-catalog-two-groups-a1-a6-final-20270102`
-- source_commit: `d8ad0873e006a49deddea7de3636f45494fec7eb`
+- source_commit: `1f5ba04dd9d62750e8f5ebca363847189651bb87`
 - source_of_truth_base: `0319c63a91b15dfe364bdec57c9e02cb894029f6`
 - status: INTEGRATED_SOURCE / AUTOMATED_VALIDATION_PENDING
 - Skill: Software Development Audit Skill V1.13.2
@@ -12,13 +12,13 @@
 
 | 文件 | Blob |
 |---|---|
-| background.js | `df584e0f5edf765a90c909695d1cc6890e153db9` |
+| background.js | `075185ec1f72f3598263d8ce6c7f69f7d2027d83` |
 | gallery.js | `28a4ef622cc4e728871aa510994457af729e5f5b` |
 | gallery.html | `408a326d5728881b2dc1d6bfa6e771691ec7580c` |
 | gallery.css | `1b5551e6204fb3998852b89e65f719aa380090ac` |
 | keyword-result-route-guard.js | `eb526be4cac8ad484c8cae484da5d6abbe746b16` |
 | search-continuation.js | `ecdf59f7f9b558f200471203daac8964282fa0dd` |
-| tests/a5-two-domain-task-chain.cjs | `579cadde23680c67b5ace56ee01fa5909760116c` |
+| tests/a5-two-domain-task-chain.cjs | `83e48566c20f8c9978d32faddaf14510e44fa753` |
 
 ## 2. 行为约束与实现范围
 

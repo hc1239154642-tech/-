@@ -107,7 +107,7 @@ async function storageScenario(mode){
   const disk=clone(initial);
   let configWrites=0;
   const storage={
-    get:async requested=>Object.fromEntries(requested.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,realmClone(disk[k])])),
+    get:async requested=>realmClone(Object.fromEntries(requested.filter(k=>Object.hasOwn(disk,k)).map(k=>[k,disk[k]]))),
     set:async value=>{
       if(Object.hasOwn(value,'lastGroupImportSnapshot')){Object.assign(disk,clone(value));return;}
       configWrites++;

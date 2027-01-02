@@ -33,7 +33,7 @@ t('formal-candidate collisions fail closed',()=>{const formal=vm.runInContext('E
 
 t('registry summary category totals reconcile to all 145 records',()=>A.equal(Object.values(R.summary.byCategory).reduce((a,b)=>a+b,0),145));
 t('registry catalog and nested rows are immutable',()=>{A.ok(Object.isFrozen(R.managementCatalog));A.ok(Object.isFrozen(R.formalCatalog));A.ok(Object.isFrozen(R.pendingCandidates));A.ok(R.managementCatalog.every(Object.isFrozen));});
-t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).map(x=>({...x}));candidate[0].kind='unknown-kind';A.throws(()=>R.build(formal,candidate),/候选类型未映射/);});
+t('unsupported candidate kind fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).map(x=>({...x}));candidate[0].kind='unknown-kind';candidate[0].category='unknown-kind';A.throws(()=>R.build(formal,candidate),/候选类型未映射/);});
 t('missing research exclusion fails closed',()=>{const formal=vm.runInContext('ENGINE_CATALOG',ctx),candidate=ctx.V4CandidatesN.catalog(ctx.V4VisualCandidates,ctx.V4Expansion).filter(x=>x.id!=='v4-chatgpt');A.throws(()=>R.build(formal,candidate),/研究候选数量异常/);});
 
 

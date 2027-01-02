@@ -4638,6 +4638,15 @@
 ---
 
 ## 0. 唯一动态 BUG / 开发任务状态表（新会话先读）
+### 2027-01-02｜第二轮 exact-HEAD 回归诊断
+
+- HEAD: 1f5ba04dd9d62750e8f5ebca363847189651bb87；Actions run 53281971984。
+- A1 source audit 已 PASS；完整 CJS 仍有 16 项失败；A5 专项回归与 Guard 未通过，故不能推进到验收通过。
+- 诊断出 A5 后台缺少全局 isKeywordSearchCategory helper；search-continuation 内部 const 不会向 background 全局暴露。后台现补齐兼容 helper，并把 persistResourceCategoryMigration 放在 getSettings 之后、onInstalled 之前，确保函数切片与 startup migration 的顺序一致。
+- A3/A5 测试 storage stub 的外层对象也必须来自同一 VM realm；只 clone 内层值仍会触发 GROUP_IMPORT_CONTEXT_CHANGED / INVALID_BUILTIN_GROUPS。
+- 旧候选类别与两域测试仍有若干断言需更新；host permission、候选 review 文案、popup category counts 和 group-order legacy fixture 正在按真实源码调整。
+- 本轮修复尚未执行下一轮 Actions；所有测试仍待精确 HEAD 复验。Windows Chrome、真实站点和 TEST-ONLY 包仍 NOT_RUN / NOT_BUILT。
+
 ### 2027-01-02｜A1–A6 集成回归修复轮次
 
 - **回归证据**：首轮 exact-HEAD CJS run 53280045798（merge checkout 84b7dff6742c73879b680de372df1c66c4976b57）出现 32 项失败；主要分为历史 design→keyword 迁移证据未更新、测试 VM 跨 realm fixture、独立函数切片漏载 isKeywordSearchCategory、旧工作流断言、图库迟到错误预期，以及 A1 audit 在 A2 已迁移源上未保留历史分类。
