@@ -2029,7 +2029,7 @@ AUTHORIZED = {
 
     },
     'options.html': {
-        'after': ('100644', '389c990e3668e78703867cd0f375246d835aa0a0'),
+        'after': ('100644', '46243960d17eaa1a5f9a6dd0df228052760d0433'),
         'tests': [{'path': 'tests/104-engine-catalog-parity.cjs', 'blob': ('100644', '7d124f8a98b6e5c1a5b1e56cce89af28f5a9f4ce')}],
     },
     'options.js': {
@@ -3991,7 +3991,7 @@ PINNED_FILES = (
     ('tests/kz-native-host-chrome-handshake.ps1', '4c561908866acb00c9fe924b3112b7e189abd30b'),
     ('.github/workflows/download-evidence-consistency.yml', 'ed4096688398f5a38a97f759ac662b97432dbab4'),
     ('.github/workflows/browser-test-package.yml', '51ed98b2c8f1c3b9ca6083423ad61a1401cc8dfe'),
-    ('.github/workflows/workflow-syntax-audit.yml', 'ce55ba023c77c02c26d296143ad0c3d9f9a55d2c'),
+    ('.github/workflows/workflow-syntax-audit.yml', 'c7368b67a803cc32adde1e3fb33b81867df3c791'),
     ('docs/ACTIVE-ACCEPTANCE-001-012.md', '3dfce9cb6e5d9efa06f0793f5a51578e25328172'),
     ('docs/source-audit/V4-FUNCTION-INHERITANCE-GATE.json', 'a51df04566f1a1f3d3628811254602dad7e88af1'),
     ('tests/main-v4-custom-dispatch-lifecycle-joint.cjs', 'a467625b0ed3c002f8feabb8bdca2286d9b48ded'),
