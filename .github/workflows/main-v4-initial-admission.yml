@@ -243,9 +243,10 @@ jobs:
           exit "$failed"
       - name: Four-panel navigation and candidate-to-resource product flow
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
-        run: |
-          python tests/main-v4-four-panel-product-dom.py
-          python tests/v4-imu-discovery-dom.py
+        run: python tests/main-v4-four-panel-product-dom.py
+      - name: IMU candidate discovery and registration DOM
+        if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
+        run: python tests/v4-imu-discovery-dom.py
       - name: Recording pause and current-gallery identity interaction
         if: ${{ !cancelled() && steps.browser_setup.outcome == 'success' }}
         run: |
