@@ -21,6 +21,7 @@ async function fixture(failureAt,{concurrent=false,total=2,swallow=false,changeA
   recordEngineDiagnostic:async()=>{diagnostics++;},releaseCollectorTab:async()=>{release++;},runConcurrent:async(engines,_n,fn)=>{for(const x of engines)await fn(x);}
  });
  vm.runInContext(fs.readFileSync('multi-engine-task-runtime.js','utf8'),ctx);
+ const categoryHelperStart=src.indexOf('function isKeywordSearchCategory(category){'),categoryHelperEnd=src.indexOf('\\nasync function getSettings',categoryHelperStart);A.ok(categoryHelperStart>=0&&categoryHelperEnd>categoryHelperStart,'keyword category helper missing');vm.runInContext(src.slice(categoryHelperStart,categoryHelperEnd),ctx);
  const autoStart=src.indexOf('function shouldAutoUploadLocalImage('),autoEnd=src.indexOf('\n}',autoStart)+2;A.ok(autoStart>=0&&autoEnd>autoStart,'upload classifier helper missing');vm.runInContext(src.slice(autoStart,autoEnd),ctx);
  vm.runInContext(src.slice(src.indexOf('function imageVariants('),src.indexOf('// Persistent, privacy-minimized download state.')),ctx);
  vm.runInContext(src.slice(src.indexOf('async function collectBatchImage('),src.indexOf('function waitForTabReady(')),ctx);
