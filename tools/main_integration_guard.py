@@ -589,7 +589,7 @@ AUTHORIZED = {
         'after': ('100644', '4f5b21b38023aa999dbab0e757590204f4062c45'),
         'tests': [
             {'path': 'tests/page-image-details.cjs', 'blob': ('100644', '809bf25792c2a379943f7c83471da9cec1e6d62c')},
-            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '6dd6c4e77ca24d782ede760cf35f999a2dcd4308')},
+            {'path': 'tests/main-v4-gallery-generation-joint.cjs', 'blob': ('100644', '293e7b3fd34460b7a37730a22e6f3c17e298e89f')},
         ],
     },
     'gallery-hd-background.js': {
@@ -1182,7 +1182,7 @@ AUTHORIZED = {
         'before': ('100644', '36997e5c612aa1a9c708e22e54fe570cfa10055d'),
         'after': ('100644', 'd198ead68b8250b0dcc17dc7fbe4322bacbc3d01'),
         'tests': [
-            {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', '3d7cbfab61ecabc41d21b8945a1b061cfe343fb3')},
+            {'path': 'tests/main-v4-readiness-first-images-joint.cjs', 'blob': ('100644', '02e2b9127d7036df9762a70e67d0507d3b8327e3')},
             {'path': 'tests/main-v4-export-filename-contract.cjs', 'blob': ('100644', '06dd9e945b24d3ac59293955f520e82140919020')},
             {'path': 'tests/main-v4-retry-final-write-fence.cjs', 'blob': ('100644', '7a36e874b4f7308783d38743bd4f6b7264b7dd90')},
         ],
