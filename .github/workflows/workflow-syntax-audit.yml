@@ -1,9 +1,9 @@
 name: Workflow syntax audit
 on:
   push:
-    branches: [fix/v4-host-feedback-20261207]
+    branches: [fix/v4-host-feedback-20261207, integrate/resource-catalog-two-groups-a1-a6-final-20270102]
   pull_request:
-    branches: [main]
+    branches: [main, fix/resource-catalog-two-groups-20261231-clean]
 permissions:
   contents: read
 jobs:
